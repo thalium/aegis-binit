@@ -1,0 +1,823 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import itertools
+from collections import OrderedDict
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+if __package__:
+    from .insn_parser import parse_instruction_json
+else:
+    from insn_parser import parse_instruction_json
+
+MASK64 = (1 << 64) - 1
+
+FIRE_START_ADDRESS = 0x_6666_6666_1000
+
+TEST_MEMORY_ADDRESS = 0x_6666_6601_0100
+TEST_RBP = 0x_6666_6601_0200
+
+TEST_REL_ADDRESS = 0x_6666_6666_1042
+CONTROL_FLOW_TARGET_VALUES = (TEST_REL_ADDRESS,)
+
+BASE_DISPLACEMENTS = (0x0, 0x20, -0x20)
+SIB_DISPLACEMENTS = (0x0, 0x20, -0x20)
+SIB_SCALES = (1,)
+
+MEMORY_BASE_REG = "r8"
+MEMORY_INDEX_REG = "r9"
+MEMORY_INDEX_VALUE = 3
+
+REG_VALUES = [
+    0x00,
+    0x01,
+    0x02,
+    0x03,
+    # 0x3F,
+    # 0x40,
+    # 0x41,
+    0x7E,
+    0x7F,
+    0x80,
+    0x81,
+    0x82,
+    # 0xBF,
+    # 0xC0,
+    # 0xC1,
+    # 0xFC,
+    0xFD,
+    0xFE,
+    0xFF,
+    0xFF00,
+    0xFF01,
+    0xFF02,
+    # 0xFF03,
+    # 0xFF3F,
+    # 0xFF40,
+    # 0xFF41,
+    # 0xFF7E,
+    # 0xFF7F,
+    0xFF80,
+    # 0xFF81,
+    # 0xFF82,
+    # 0xFFBF,
+    # 0xFFC0,
+    # 0xFFC1,
+    # 0xFFFC,
+    # 0xFFFD,
+    0xFFFE,
+    0xFFFF,
+    0xFFFFFF00,
+    0xFFFFFF01,
+    0xFFFFFF02,
+    # 0xFFFFFF03,
+    # 0xFFFFFF3F,
+    # 0xFFFFFF40,
+    # 0xFFFFFF41,
+    # 0xFFFFFF7E,
+    # 0xFFFFFF7F,
+    0xFFFFFF80,
+    # 0xFFFFFF81,
+    # 0xFFFFFF82,
+    # 0xFFFFFFBF,
+    # 0xFFFFFFC0,
+    # 0xFFFFFFC1,
+    # 0xFFFFFFFC,
+    # 0xFFFFFFFD,
+    0xFFFFFFFE,
+    0xFFFFFFFF,
+    0xFFFFFFFFFFFFFF00,
+    0xFFFFFFFFFFFFFF01,
+    0xFFFFFFFFFFFFFF02,
+    # 0xFFFFFFFFFFFFFF03,
+    # 0xFFFFFFFFFFFFFF3F,
+    # 0xFFFFFFFFFFFFFF40,
+    # 0xFFFFFFFFFFFFFF41,
+    # 0xFFFFFFFFFFFFFF7E,
+    # 0xFFFFFFFFFFFFFF7F,
+    0xFFFFFFFFFFFFFF80,
+    # 0xFFFFFFFFFFFFFF81,
+    # 0xFFFFFFFFFFFFFF82,
+    # 0xFFFFFFFFFFFFFFBF,
+    # 0xFFFFFFFFFFFFFFC0,
+    # 0xFFFFFFFFFFFFFFC1,
+    # 0xFFFFFFFFFFFFFFFC,
+    # 0xFFFFFFFFFFFFFFFD,
+    0xFFFFFFFFFFFFFFFE,
+    0xFFFFFFFFFFFFFFFF,
+]
+
+THREE_OPERAND_REG_VALUES = tuple(
+    value for value in REG_VALUES if value <= 0xFF or value >= 0xFFFFFFFFFFFFFF00
+)
+
+MANY_OPERAND_VALUES = (0x00, 0x01, MASK64)
+
+FLAG_VALUES = [
+    0x0000,
+    0x0001,
+    0x0004,
+    0x0010,
+    0x0040,
+    0x0080,
+    0x0800,
+    0x08D5,
+]
+
+GENERIC_REGISTERS = {
+    8: ("al", "bl", "cl", "dl"),
+    16: ("ax", "bx", "cx", "dx"),
+    32: ("eax", "ebx", "ecx", "edx"),
+    64: ("rax", "rbx", "rcx", "rdx"),
+}
+
+FIXED_REGISTER_BITS = {
+    "al": 8,
+    "ax": 16,
+    "eax": 32,
+    "rax": 64,
+    "cl": 8,
+    "dx": 16,
+}
+
+PTR_PREFIX = {
+    8: "byte ptr ",
+    16: "word ptr ",
+    32: "dword ptr ",
+    64: "qword ptr ",
+    128: "xmmword ptr ",
+}
+
+
+@dataclass(frozen=True)
+class StateField:
+    name: str
+    values: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class OperandVariant:
+    asm: str
+    varying_fields: tuple[StateField, ...] = ()
+    fixed_state: dict[str, int] = field(default_factory=dict)
+    is_memory: bool = False
+
+
+@dataclass(frozen=True)
+class ConcreteInstructionCase:
+    operands: tuple[str, ...]
+    varying_fields: tuple[StateField, ...]
+    fixed_state: dict[str, int]
+
+
+def _assemble_opcode_hex(assembler: Any, mnemonic: str, operands: list[str]) -> str:
+    asm = _format_instruction(mnemonic, operands)
+    encoding, _ = assembler.asm(asm, addr=FIRE_START_ADDRESS)
+    if encoding is None:
+        raise ValueError(f"failed to assemble: {asm}")
+    encoding, _ = assembler.asm(asm, addr=FIRE_START_ADDRESS - len(encoding))
+    return bytes(encoding).hex()
+
+
+def _format_instruction(mnemonic: str, operands: list[str] | tuple[str, ...]) -> str:
+    if operands:
+        return f"{mnemonic.lower()} {', '.join(operands)}"
+    return mnemonic.lower()
+
+
+def _dedupe(values: list[int]) -> tuple[int, ...]:
+    return tuple(OrderedDict.fromkeys(values))
+
+
+def _mask_for_bits(bits: int) -> int:
+    return (1 << bits) - 1
+
+
+def _format_immediate(value: int, bits: int) -> str:
+    sign_bit = 1 << (bits - 1)
+    if value & sign_bit:
+        value -= 1 << bits
+    return hex(value)
+
+
+def _parent_register(register_name: str) -> str:
+    match register_name:
+        case "al" | "ax" | "eax" | "rax":
+            return "rax"
+        case "bl" | "bx" | "ebx" | "rbx":
+            return "rbx"
+        case "cl" | "cx" | "ecx" | "rcx":
+            return "rcx"
+        case "dl" | "dx" | "edx" | "rdx":
+            return "rdx"
+        case _ if register_name.startswith("r"):
+            if register_name.endswith(("b", "w", "d")):
+                return register_name[:-1]
+            return register_name
+        case _:
+            raise ValueError(f"unsupported register: {register_name}")
+
+
+def _operand_bits(token: str) -> int | None:
+    if token in FIXED_REGISTER_BITS:
+        return FIXED_REGISTER_BITS[token]
+    if token.startswith("imm") or token.startswith("rel"):
+        return int(token[3:])
+    if token.startswith("r/m"):
+        return int(token[3:])
+    if token.startswith("r") and token[1:].isdigit():
+        return int(token[1:])
+    if token == "m":
+        return None
+    if token.startswith("m") and token[1:].isdigit():
+        return int(token[1:])
+    return None
+
+
+def _supports_memory(token: str) -> bool:
+    return token == "m" or token.startswith("m") or token.startswith("r/m")
+
+
+def _is_generic_register(token: str) -> bool:
+    return token.startswith("r") and not token.startswith("r/m") and token[1:].isdigit()
+
+
+def _is_fixed_register(token: str) -> bool:
+    return token in FIXED_REGISTER_BITS
+
+
+def _concrete_register(token: str, operand_index: int) -> str:
+    bits = _operand_bits(token)
+    if bits is None:
+        raise ValueError(f"register width unavailable for {token}")
+    registers = GENERIC_REGISTERS[bits]
+    return registers[operand_index % len(registers)]
+
+
+def _value_candidates(bits: int | None) -> tuple[int, ...]:
+    if bits is None or bits >= 64:
+        return tuple(REG_VALUES)
+    mask = _mask_for_bits(bits)
+    return _dedupe([value & mask for value in REG_VALUES])
+
+
+def _immediate_values(bits: int) -> tuple[int, ...]:
+    values = list(_value_candidates(bits))
+    if len(values) <= 12:
+        return tuple(values)
+    sampled = values[:6] + values[-6:]
+    return _dedupe(sampled)
+
+
+def _many_operand_immediate_values(bits: int) -> tuple[int, ...]:
+    mask = _mask_for_bits(bits)
+    return _dedupe([value & mask for value in MANY_OPERAND_VALUES])
+
+
+def _relative_values(bits: int) -> tuple[int, ...]:
+    if bits == 8:
+        return (0x10, 0x20, 0x40)
+    return (0x100, 0x200, 0x4000)
+
+
+def _memory_pointer_prefix(token: str) -> str:
+    bits = _operand_bits(token)
+    if bits is None:
+        return ""
+    return PTR_PREFIX.get(bits, "")
+
+
+def _memory_operand_text(token: str, expression: str) -> str:
+    return f"{_memory_pointer_prefix(token)}{expression}"
+
+
+def _format_memory_displacement(displacement: int) -> str:
+    if displacement < 0:
+        return f"- {hex(abs(displacement))}"
+    return f"+ {hex(displacement)}"
+
+
+def _memory_value_field(memory_index: int, state_values: tuple[int, ...]) -> StateField:
+    return StateField(f"mem{memory_index}_value", state_values)
+
+
+def _memory_value_batches(state_values: tuple[int, ...]) -> tuple[tuple[int, ...], ...]:
+    batch_count = 1 + len(BASE_DISPLACEMENTS) + len(SIB_SCALES) * len(SIB_DISPLACEMENTS)
+    batches: tuple[list[int], ...] = tuple([] for _ in range(batch_count))
+    for index, value in enumerate(state_values):
+        batches[index % batch_count].append(value)
+    return tuple(
+        tuple(batch) if batch else (state_values[index % len(state_values)],)
+        for index, batch in enumerate(batches)
+    )
+
+
+def _base_register_value_for_displacement(displacement: int) -> int:
+    return (TEST_MEMORY_ADDRESS - displacement) & MASK64
+
+
+def _sib_base_register_value(scale: int, displacement: int) -> int:
+    return (TEST_MEMORY_ADDRESS - MEMORY_INDEX_VALUE * scale - displacement) & MASK64
+
+
+def _absolute_memory_variant(
+    token: str, memory_index: int, state_values: tuple[int, ...]
+) -> OperandVariant:
+    return OperandVariant(
+        asm=_memory_operand_text(token, f"[{hex(TEST_MEMORY_ADDRESS)}]"),
+        varying_fields=(_memory_value_field(memory_index, state_values),),
+        is_memory=True,
+    )
+
+
+def _base_memory_variant(
+    token: str,
+    memory_index: int,
+    state_values: tuple[int, ...],
+    displacement: int,
+) -> OperandVariant:
+    return OperandVariant(
+        asm=_memory_operand_text(
+            token,
+            f"[{MEMORY_BASE_REG} {_format_memory_displacement(displacement)}]",
+        ),
+        varying_fields=(_memory_value_field(memory_index, state_values),),
+        fixed_state={
+            MEMORY_BASE_REG: _base_register_value_for_displacement(displacement),
+        },
+        is_memory=True,
+    )
+
+
+def _sib_memory_variant(
+    token: str,
+    memory_index: int,
+    state_values: tuple[int, ...],
+    scale: int,
+    displacement: int,
+) -> OperandVariant:
+    return OperandVariant(
+        asm=_memory_operand_text(
+            token,
+            (
+                f"[{MEMORY_BASE_REG} + {MEMORY_INDEX_REG} * {scale} "
+                f"{_format_memory_displacement(displacement)}]"
+            ),
+        ),
+        varying_fields=(_memory_value_field(memory_index, state_values),),
+        fixed_state={
+            MEMORY_BASE_REG: _sib_base_register_value(scale, displacement),
+            MEMORY_INDEX_REG: MEMORY_INDEX_VALUE,
+        },
+        is_memory=True,
+    )
+
+
+def _register_variant(
+    token: str, operand_index: int, state_values: tuple[int, ...]
+) -> OperandVariant:
+    register_name = (
+        token if _is_fixed_register(token) else _concrete_register(token, operand_index)
+    )
+    return OperandVariant(
+        asm=register_name,
+        varying_fields=(StateField(_parent_register(register_name), state_values),),
+    )
+
+
+def _operand_variants(
+    token: str,
+    operand_index: int,
+    state_values: tuple[int, ...],
+    memory_index: int | None = None,
+    control_flow: bool = False,
+) -> list[OperandVariant]:
+    operand_state_values = CONTROL_FLOW_TARGET_VALUES if control_flow else state_values
+
+    if _is_fixed_register(token) or _is_generic_register(token):
+        return [_register_variant(token, operand_index, operand_state_values)]
+
+    if token.startswith("imm"):
+        bits = _operand_bits(token)
+        assert bits is not None
+        values = (
+            _many_operand_immediate_values(bits)
+            if state_values == MANY_OPERAND_VALUES
+            else _immediate_values(bits)
+        )
+        return [OperandVariant(asm=_format_immediate(value, bits)) for value in values]
+
+    if token.startswith("rel"):
+        bits = _operand_bits(token)
+        assert bits is not None
+        values = CONTROL_FLOW_TARGET_VALUES if control_flow else _relative_values(bits)
+        return [OperandVariant(asm=hex(value)) for value in values]
+
+    if _supports_memory(token):
+        if memory_index is None:
+            raise ValueError(f"memory index required for {token}")
+        memory_batches = iter(_memory_value_batches(operand_state_values))
+        variants = [
+            _absolute_memory_variant(token, memory_index, next(memory_batches)),
+        ]
+        for displacement in BASE_DISPLACEMENTS:
+            variants.append(
+                _base_memory_variant(
+                    token,
+                    memory_index,
+                    next(memory_batches),
+                    displacement,
+                )
+            )
+        for scale in SIB_SCALES:
+            for displacement in SIB_DISPLACEMENTS:
+                variants.append(
+                    _sib_memory_variant(
+                        token,
+                        memory_index,
+                        next(memory_batches),
+                        scale,
+                        displacement,
+                    )
+                )
+        if token.startswith("r/m"):
+            return [
+                _register_variant(f"r{token[3:]}", operand_index, operand_state_values),
+                *variants,
+            ]
+        return variants
+
+    raise ValueError(f"unsupported operand token: {token}")
+
+
+def _canonical_implicit_state_field(name: str) -> str:
+    normalized = name.lower()
+    if normalized in {"flag", "flags", "eflags", "rflags"}:
+        return "flag"
+    return _parent_register(normalized)
+
+
+def _effective_operand_count(
+    operand_tokens: list[str],
+    implicit_reads: list[str],
+    implicit_writes: list[str],
+    *,
+    stack_memory: bool,
+) -> int:
+    implicit_fields = {
+        _canonical_implicit_state_field(name)
+        for name in [*implicit_reads, *implicit_writes]
+    }
+    return len(operand_tokens) + len(implicit_fields) + (1 if stack_memory else 0)
+
+
+def _state_values_for_effective_operand_count(count: int) -> tuple[int, ...]:
+    if count > 3:
+        return MANY_OPERAND_VALUES
+    if count == 3:
+        return THREE_OPERAND_REG_VALUES
+    return tuple(REG_VALUES)
+
+
+def _implicit_state_fields(
+    implicit_reads: list[str],
+    implicit_writes: list[str],
+    *,
+    stack_memory: bool,
+    state_values: tuple[int, ...],
+    flag_values: tuple[int, ...],
+) -> tuple[StateField, ...]:
+    fields: OrderedDict[str, StateField] = OrderedDict()
+    for name in [*implicit_reads, *implicit_writes]:
+        field_name = _canonical_implicit_state_field(name)
+        if field_name == "flag":
+            fields[field_name] = StateField(field_name, flag_values)
+        elif stack_memory and field_name == "rsp":
+            continue
+        elif field_name == "rbp":
+            continue
+        else:
+            fields[field_name] = StateField(field_name, state_values)
+    return tuple(fields.values())
+
+
+def _implicit_fixed_state(
+    op: str,
+    implicit_reads: list[str],
+    implicit_writes: list[str],
+) -> dict[str, int]:
+    fixed_state: dict[str, int] = {}
+    if op.upper() == "XLATB":
+        fixed_state["rbx"] = TEST_MEMORY_ADDRESS
+    for name in [*implicit_reads, *implicit_writes]:
+        if _canonical_implicit_state_field(name) == "rbp":
+            fixed_state["rbp"] = TEST_RBP
+    return fixed_state
+
+
+def _stack_memory_variant(
+    memory_index: int, state_values: tuple[int, ...] = tuple(REG_VALUES)
+) -> OperandVariant:
+    return OperandVariant(
+        asm="",
+        varying_fields=(
+            _memory_value_field(
+                memory_index,
+                state_values,
+            ),
+        ),
+        fixed_state={
+            "rsp": TEST_MEMORY_ADDRESS,
+        },
+        is_memory=True,
+    )
+
+
+def _stack_memory_values_for_instruction(
+    op: str, *, stack_read: bool, control_flow: bool
+) -> tuple[int, ...]:
+    if stack_read and op.upper().startswith("POPF"):
+        return tuple(FLAG_VALUES)
+    if control_flow and stack_read:
+        return CONTROL_FLOW_TARGET_VALUES
+    return tuple(REG_VALUES)
+
+
+def _field_for_instruction_operand(
+    op: str, operand_index: int, field: StateField
+) -> StateField:
+    if op.upper() not in {"BSF", "BSR"} or operand_index != 1:
+        return field
+
+    values = tuple(value for value in field.values if value != 0)
+    return StateField(field.name, values)
+
+
+def _merge_state_field(
+    field_map: OrderedDict[str, StateField], field: StateField
+) -> None:
+    existing = field_map.get(field.name)
+    if existing is None or len(field.values) > len(existing.values):
+        field_map[field.name] = field
+
+
+def _merge_fixed_state(fixed_state: dict[str, int], additions: dict[str, int]) -> None:
+    for key, value in additions.items():
+        prior = fixed_state.get(key)
+        if prior is not None and prior != value:
+            raise ValueError(f"conflicting fixed value for {key}: {prior} != {value}")
+        fixed_state[key] = value
+
+
+def _build_concrete_cases(
+    op: str,
+    operand_tokens: list[str],
+    implicit_reads: list[str] | None = None,
+    implicit_writes: list[str] | None = None,
+    *,
+    stack_read: bool = False,
+    stack_write: bool = False,
+    control_flow: bool = False,
+) -> list[ConcreteInstructionCase]:
+    variant_groups: list[list[OperandVariant]] = []
+    stack_memory = stack_read or stack_write
+    effective_operand_count = _effective_operand_count(
+        operand_tokens,
+        implicit_reads or [],
+        implicit_writes or [],
+        stack_memory=stack_memory,
+    )
+    state_values = _state_values_for_effective_operand_count(effective_operand_count)
+    explicit_memory_count = 0
+    for operand_index, token in enumerate(operand_tokens):
+        current_memory_index = explicit_memory_count if _supports_memory(token) else None
+        if current_memory_index is not None:
+            explicit_memory_count += 1
+        variant_groups.append(
+            _operand_variants(
+                token,
+                operand_index,
+                state_values,
+                memory_index=current_memory_index,
+                control_flow=control_flow,
+            )
+        )
+
+    extra_variants: tuple[OperandVariant, ...] = ()
+    if stack_memory:
+        stack_state_values = _stack_memory_values_for_instruction(
+            op,
+            stack_read=stack_read,
+            control_flow=control_flow,
+        )
+        extra_variants = (_stack_memory_variant(0, stack_state_values),)
+
+    if explicit_memory_count >= 2:
+        print(f"Too many memory operands, for {op} {operand_tokens}")
+        return []
+
+    implicit_fields = _implicit_state_fields(
+        implicit_reads or (),
+        implicit_writes or (),
+        stack_memory=stack_memory,
+        state_values=state_values,
+        flag_values=tuple(FLAG_VALUES),
+    )
+
+    seen_operands: set[tuple[str, ...]] = set()
+    concrete_cases: list[ConcreteInstructionCase] = []
+    for chosen_variants in itertools.product(*variant_groups):
+        memory_count = sum(
+            variant.is_memory for variant in (*chosen_variants, *extra_variants)
+        )
+
+        if memory_count > 1:
+            continue
+
+        operands = tuple(variant.asm for variant in chosen_variants)
+        if operands in seen_operands:
+            continue
+        seen_operands.add(operands)
+
+        field_map: OrderedDict[str, StateField] = OrderedDict()
+        fixed_state = _implicit_fixed_state(
+            op,
+            implicit_reads or (),
+            implicit_writes or (),
+        )
+
+        for operand_index, variant in enumerate(chosen_variants):
+            for field in variant.varying_fields:
+                field = _field_for_instruction_operand(op, operand_index, field)
+                _merge_state_field(field_map, field)
+            _merge_fixed_state(fixed_state, variant.fixed_state)
+
+        for variant in extra_variants:
+            for field in variant.varying_fields:
+                _merge_state_field(field_map, field)
+            _merge_fixed_state(fixed_state, variant.fixed_state)
+
+        for field in implicit_fields:
+            if field.name in fixed_state:
+                continue
+            _merge_state_field(field_map, field)
+
+        concrete_cases.append(
+            ConcreteInstructionCase(
+                operands=operands,
+                varying_fields=tuple(field_map.values()),
+                fixed_state=fixed_state,
+            )
+        )
+
+    return concrete_cases
+
+
+def _build_initial_states(
+    case: ConcreteInstructionCase, progress: tqdm | None = None
+) -> list[dict[str, int]]:
+    state_fields = list(case.varying_fields)
+
+    states: list[dict[str, int]] = []
+    for values in itertools.product(*(field.values for field in state_fields)):
+        state = dict(case.fixed_state)
+        for field, value in zip(state_fields, values, strict=True):
+            state[field.name] = value
+        states.append(state)
+        if progress is not None:
+            progress.update(1)
+    return states
+
+
+def _state_count_for_case(case: ConcreteInstructionCase) -> int:
+    count = 1
+    for field in case.varying_fields:
+        count *= len(field.values)
+    return count
+
+
+def _has_unsupported_implicit_memory_access(
+    implicit_reads: list[str], implicit_writes: list[str]
+) -> bool:
+    return any(name in {"rsi", "rdi"} for name in [*implicit_reads, *implicit_writes])
+
+
+def main() -> int:
+    from db import clear_db, create_schema, insert_instruction, insert_test_case
+    from db import open_db
+    from keystone import KS_ARCH_X86, KS_MODE_64, Ks
+    from tqdm import tqdm
+
+    source_file = Path(__file__).resolve().parent / "data" / "insn.json"
+
+    db = parse_instruction_json(source_file, expand_templates=True)
+
+    assembler = Ks(KS_ARCH_X86, KS_MODE_64)
+
+    con = open_db()
+    create_schema(con)
+
+    answer = input("This will delete all existing data. Type 'yes' to continue: ")
+    if answer.strip() != "yes":
+        print("Aborted.")
+        return 0
+    clear_db(con)
+
+    instruction_ids: dict[str, int] = {}
+    for name, spec in sorted(db.instructions.items()):
+        instruction_ids[name] = insert_instruction(
+            con,
+            spec.name,
+            spec.url,
+            spec.undefined_flags,
+            tags=["control_flow"] if spec.control_flow else None,
+        )
+    con.commit()
+
+    concrete_cases_by_form: dict[
+        tuple[str, tuple[str, ...]], list[ConcreteInstructionCase]
+    ] = {}
+    total_states = 0
+    counted_test_cases: set[tuple[str, tuple[str, ...]]] = set()
+    for instruction_name in sorted(db.instructions):
+        spec = db.instructions[instruction_name]
+        if _has_unsupported_implicit_memory_access(
+            spec.implicit_reads, spec.implicit_writes
+        ):
+            continue
+        for operands in spec.args:
+            cases = _build_concrete_cases(
+                instruction_name,
+                operands,
+                implicit_reads=spec.implicit_reads,
+                implicit_writes=spec.implicit_writes,
+                stack_read=spec.stack_read,
+                stack_write=spec.stack_write,
+                control_flow=spec.control_flow,
+            )
+            concrete_cases_by_form[(instruction_name, tuple(operands))] = cases
+            for case in cases:
+                test_key = (spec.name, case.operands)
+                if test_key in counted_test_cases:
+                    continue
+                counted_test_cases.add(test_key)
+                total_states += _state_count_for_case(case)
+
+    skipped: list[tuple[str, list[str], str]] = []
+    generated = 0
+    inserted_test_cases: set[tuple[str, tuple[str, ...]]] = set()
+
+    with tqdm(
+        total=total_states, desc="Generating initial states", unit="state"
+    ) as pbar:
+        for instruction_name in sorted(db.instructions):
+            spec = db.instructions[instruction_name]
+
+            if _has_unsupported_implicit_memory_access(
+                spec.implicit_reads, spec.implicit_writes
+            ):
+                continue
+
+            for operands in spec.args:
+                concrete_cases = concrete_cases_by_form[
+                    (instruction_name, tuple(operands))
+                ]
+                for case in concrete_cases:
+                    test_key = (spec.name, case.operands)
+                    if test_key in inserted_test_cases:
+                        continue
+                    inserted_test_cases.add(test_key)
+
+                    concrete_operands = list(case.operands)
+                    try:
+                        opcode_hex = _assemble_opcode_hex(
+                            assembler, spec.name, concrete_operands
+                        )
+                    except Exception as exc:
+                        skipped.append((spec.name, concrete_operands, str(exc)))
+                        pbar.update(_state_count_for_case(case))
+                        continue
+
+                    initial_states = _build_initial_states(case, pbar)
+                    insert_test_case(
+                        con,
+                        _format_instruction(spec.name, concrete_operands),
+                        opcode_hex,
+                        instruction_ids[spec.name],
+                        initial_states,
+                    )
+                    con.commit()
+                    generated += len(initial_states)
+
+    print(
+        f"Inserted {generated} initial states across test cases from {len(db.instructions)} instructions."
+    )
+    if skipped:
+        print(f"skipped {len(skipped)} unassemblable instruction/operand pairs")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,1066 @@
+{
+  "$schema": "./insn.schema.json",
+  "$(CC)": [
+    "A",
+    "AE",
+    "B",
+    "BE",
+    "C",
+    "E",
+    "G",
+    "GE",
+    "L",
+    "LE",
+    "NA",
+    "NAE",
+    "NB",
+    "NBE",
+    "NC",
+    "NE",
+    "NG",
+    "NGE",
+    "NL",
+    "NLE",
+    "NO",
+    "NP",
+    "NS",
+    "NZ",
+    "O",
+    "P",
+    "PE",
+    "PO",
+    "S",
+    "Z"
+  ],
+  "$(SZ)": ["B", "W", "D", "Q"],
+  "$(BWD)": ["B", "W", "D"],
+  "ADC": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/adc"
+  },
+  "ADD": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/add"
+  },
+  "AND": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/and",
+    "undefined_flags": ["AF"]
+  },
+  "BSF": {
+    "args": [
+      ["r64", "r/m64"],
+      ["r32", "r/m32"],
+      ["r16", "r/m16"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/bsf",
+    "undefined_flags": ["OF", "SF", "AF", "CF", "PF"]
+  },
+  "BSR": {
+    "args": [
+      ["r64", "r/m64"],
+      ["r32", "r/m32"],
+      ["r16", "r/m16"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/bsr",
+    "undefined_flags": ["OF", "SF", "AF", "CF", "PF"]
+  },
+  "BSWAP": {
+    "args": [["r64"], ["r32"]],
+    "url": "https://www.felixcloutier.com/x86/bswap"
+  },
+  "BT": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r/m32", "r32"],
+      ["r/m16", "r16"],
+      ["r/m64", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m16", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/bt",
+    "undefined_flags": ["OF", "SF", "AF", "PF"]
+  },
+  "BTC": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r/m32", "r32"],
+      ["r/m16", "r16"],
+      ["r/m64", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m16", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/btc",
+    "undefined_flags": ["OF", "SF", "AF", "PF"]
+  },
+  "BTR": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r/m32", "r32"],
+      ["r/m16", "r16"],
+      ["r/m64", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m16", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/btr",
+    "undefined_flags": ["OF", "SF", "AF", "PF"]
+  },
+  "BTS": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r/m32", "r32"],
+      ["r/m16", "r16"],
+      ["r/m64", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m16", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/bts",
+    "undefined_flags": ["OF", "SF", "AF", "PF"]
+  },
+  "CMOV$(CC)": {
+    "args": [
+      ["r64", "r/m64"],
+      ["r32", "r/m32"],
+      ["r16", "r/m16"]
+    ],
+    "implicit_reads": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/cmovcc"
+  },
+  "CMP": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/cmp"
+  },
+  "DEC": {
+    "args": [["r/m64"], ["r/m32"], ["r/m16"], ["r/m8"]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/dec"
+  },
+  "DIV": {
+    "args": [["r/m64"], ["r/m32"], ["r/m16"], ["r/m8"]],
+    "implicit_reads": ["rax", "rdx"],
+    "implicit_writes": ["rax", "rdx"],
+    "url": "https://www.felixcloutier.com/x86/div"
+  },
+  "IDIV": {
+    "args": [["r/m64"], ["r/m32"], ["r/m16"], ["r/m8"]],
+    "implicit_reads": ["rax", "rdx"],
+    "implicit_writes": ["rax", "rdx"],
+    "url": "https://www.felixcloutier.com/x86/idiv"
+  },
+  "IMUL": {
+    "args": [
+      ["r/m64"],
+      ["r/m32"],
+      ["r/m16"],
+      ["r/m8"],
+      ["r64", "r/m64"],
+      ["r32", "r/m32"],
+      ["r16", "r/m16"],
+      ["r64", "r/m64", "imm32"],
+      ["r32", "r/m32", "imm32"],
+      ["r16", "r/m16", "imm16"],
+      ["r64", "r/m64", "imm8"],
+      ["r32", "r/m32", "imm8"],
+      ["r16", "r/m16", "imm8"]
+    ],
+    "implicit_reads": ["rax"],
+    "implicit_writes": ["rax", "rdx", "flag"],
+    "url": "https://www.felixcloutier.com/x86/imul",
+    "undefined_flags": ["SF", "ZF", "AF", "PF"]
+  },
+  "INC": {
+    "args": [["r/m64"], ["r/m32"], ["r/m16"], ["r/m8"]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/inc"
+  },
+  "MOV": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r64", "imm64"],
+      ["r32", "imm32"],
+      ["r16", "imm16"],
+      ["r8", "imm8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/mov"
+  },
+  "MOVSX": {
+    "args": [
+      ["r64", "r/m8"],
+      ["r32", "r/m8"],
+      ["r16", "r/m8"],
+      ["r64", "r/m16"],
+      ["r32", "r/m16"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/movsx:movsxd"
+  },
+  "MOVZX": {
+    "args": [
+      ["r64", "r/m8"],
+      ["r32", "r/m8"],
+      ["r16", "r/m8"],
+      ["r64", "r/m16"],
+      ["r32", "r/m16"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/movzx"
+  },
+  "MUL": {
+    "args": [["r/m64"], ["r/m32"], ["r/m16"], ["r/m8"]],
+    "implicit_reads": ["rax"],
+    "implicit_writes": ["rax", "rdx", "flag"],
+    "url": "https://www.felixcloutier.com/x86/mul",
+    "undefined_flags": ["SF", "ZF", "AF", "PF"]
+  },
+  "NEG": {
+    "args": [["r/m64"], ["r/m32"], ["r/m16"], ["r/m8"]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/neg"
+  },
+  "NOP": {
+    "args": [[], ["r/m32"], ["r/m16"]],
+    "url": "https://www.felixcloutier.com/x86/nop"
+  },
+  "NOT": {
+    "args": [["r/m64"], ["r/m32"], ["r/m16"], ["r/m8"]],
+    "url": "https://www.felixcloutier.com/x86/not"
+  },
+  "OR": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/or",
+    "undefined_flags": ["AF"]
+  },
+  "POPCNT": {
+    "args": [
+      ["r64", "r/m64"],
+      ["r32", "r/m32"],
+      ["r16", "r/m16"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/popcnt"
+  },
+  "SBB": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/sbb"
+  },
+  "SET$(CC)": {
+    "args": [["r/m8"]],
+    "implicit_reads": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/setcc"
+  },
+  "SUB": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/sub"
+  },
+  "TEST": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/test",
+    "undefined_flags": ["AF"]
+  },
+  "XADD": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r/m32", "r32"],
+      ["r/m16", "r16"],
+      ["r/m8", "r8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/xadd"
+  },
+  "XCHG": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r/m32", "r32"],
+      ["r/m16", "r16"],
+      ["r/m8", "r8"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/xchg"
+  },
+  "XOR": {
+    "args": [
+      ["r/m64", "r64"],
+      ["r64", "r/m64"],
+      ["r/m32", "r32"],
+      ["r32", "r/m32"],
+      ["r/m16", "r16"],
+      ["r16", "r/m16"],
+      ["r/m8", "r8"],
+      ["r8", "r/m8"],
+      ["r/m64", "imm32"],
+      ["r/m32", "imm32"],
+      ["r/m16", "imm16"],
+      ["r/m8", "imm8"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/xor",
+    "undefined_flags": ["AF"]
+  },
+  "ADCX": {
+    "args": [
+      ["r32", "r/m32"],
+      ["r64", "r/m64"]
+    ],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/adcx"
+  },
+  "ADOX": {
+    "args": [
+      ["r32", "r/m32"],
+      ["r64", "r/m64"]
+    ],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/adox"
+  },
+  "ANDN": {
+    "args": [
+      ["r32", "r32", "r/m32"],
+      ["r64", "r64", "r/m64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/andn",
+    "undefined_flags": ["AF", "PF"]
+  },
+  "BEXTR": {
+    "args": [
+      ["r32", "r/m32", "r32"],
+      ["r64", "r/m64", "r64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/bextr",
+    "undefined_flags": ["AF", "PF", "SF"]
+  },
+  "BLSI": {
+    "args": [
+      ["r32", "r/m32"],
+      ["r64", "r/m64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/blsi",
+    "undefined_flags": ["AF", "PF"]
+  },
+  "BLSMSK": {
+    "args": [
+      ["r32", "r/m32"],
+      ["r64", "r/m64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/blsmsk",
+    "undefined_flags": ["AF", "PF"]
+  },
+  "BLSR": {
+    "args": [
+      ["r32", "r/m32"],
+      ["r64", "r/m64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/blsr",
+    "undefined_flags": ["AF", "PF"]
+  },
+  "BZHI": {
+    "args": [
+      ["r32", "r/m32", "r32"],
+      ["r64", "r/m64", "r64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/bzhi",
+    "undefined_flags": ["AF", "PF"]
+  },
+  "CALL": {
+    "args": [["rel32"], ["r/m64"]],
+    "control_flow": true,
+    "stack_write": true,
+    "implicit_reads": ["rsp"],
+    "implicit_writes": ["rsp"],
+    "url": "https://www.felixcloutier.com/x86/call"
+  },
+  "CDQE": {
+    "args": [[]],
+    "implicit_reads": ["rax"],
+    "implicit_writes": ["rax"],
+    "url": "https://www.felixcloutier.com/x86/cbw:cwde:cdqe"
+  },
+  "CLAC": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/clac"
+  },
+  "CLC": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/clc"
+  },
+  "CLD": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/cld"
+  },
+  "CLI": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/cli"
+  },
+  "CLTS": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/clts"
+  },
+  "CMC": {
+    "args": [[]],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/cmc"
+  },
+  "CMPS$(SZ)": {
+    "args": [[]],
+    "implicit_reads": ["rsi", "rdi", "flag"],
+    "implicit_writes": ["rsi", "rdi", "flag"],
+    "url": "https://www.felixcloutier.com/x86/cmps:cmpsb:cmpsw:cmpsd:cmpsq"
+  },
+  "CMPXCHG": {
+    "args": [
+      ["r/m8", "r8"],
+      ["r/m16", "r16"],
+      ["r/m32", "r32"],
+      ["r/m64", "r64"]
+    ],
+    "implicit_reads": ["rax"],
+    "implicit_writes": ["rax", "flag"],
+    "url": "https://www.felixcloutier.com/x86/cmpxchg"
+  },
+  "CMPXCHG8B": {
+    "args": [["m64"]],
+    "implicit_reads": ["rax", "rbx", "rcx", "rdx"],
+    "implicit_writes": ["rax", "rdx", "flag"],
+    "url": "https://www.felixcloutier.com/x86/cmpxchg8b:cmpxchg16b"
+  },
+  "CMPXCHG16B": {
+    "args": [["m128"]],
+    "implicit_reads": ["rax", "rbx", "rcx", "rdx"],
+    "implicit_writes": ["rax", "rdx", "flag"],
+    "url": "https://www.felixcloutier.com/x86/cmpxchg8b:cmpxchg16b"
+  },
+  "CRC32": {
+    "args": [
+      ["r32", "r/m8"],
+      ["r32", "r/m16"],
+      ["r32", "r/m32"],
+      ["r64", "r/m8"],
+      ["r64", "r/m64"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/crc32"
+  },
+  "CQO": {
+    "args": [[]],
+    "implicit_reads": ["rax"],
+    "implicit_writes": ["rdx"],
+    "url": "https://www.felixcloutier.com/x86/cwd:cdq:cqo"
+  },
+  "INS$(BWD)": {
+    "args": [[]],
+    "implicit_reads": ["rdi", "rdx", "flag"],
+    "implicit_writes": ["rdi"],
+    "url": "https://www.felixcloutier.com/x86/ins:insb:insw:insd"
+  },
+  "INT": {
+    "args": [["imm8"]],
+    "control_flow": true,
+    "stack_write": true,
+    "implicit_reads": ["rsp", "flag"],
+    "implicit_writes": ["rsp"],
+    "url": "https://www.felixcloutier.com/x86/intn:into:int3:int1"
+  },
+  "INT3": {
+    "args": [[]],
+    "control_flow": true,
+    "stack_write": true,
+    "implicit_reads": ["rsp", "flag"],
+    "implicit_writes": ["rsp"],
+    "url": "https://www.felixcloutier.com/x86/intn:into:int3:int1"
+  },
+  "INVD": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/invd"
+  },
+  "INVLPG": {
+    "args": [["m"]],
+    "url": "https://www.felixcloutier.com/x86/invlpg"
+  },
+  "J$(CC)": {
+    "args": [["rel8"], ["rel32"]],
+    "control_flow": true,
+    "implicit_reads": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/jcc"
+  },
+  "JMP": {
+    "args": [["rel8"], ["rel32"], ["r/m64"]],
+    "control_flow": true,
+    "url": "https://www.felixcloutier.com/x86/jmp"
+  },
+  "LAHF": {
+    "args": [[]],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["rax"],
+    "url": "https://www.felixcloutier.com/x86/lahf"
+  },
+  "LEA": {
+    "args": [
+      ["r16", "m"],
+      ["r32", "m"],
+      ["r64", "m"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/lea"
+  },
+  "LEAVE": {
+    "args": [[]],
+    "stack_read": true,
+    "implicit_reads": ["rbp"],
+    "implicit_writes": ["rbp", "rsp"],
+    "url": "https://www.felixcloutier.com/x86/leave"
+  },
+  "LFENCE": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/lfence"
+  },
+  "LODS$(SZ)": {
+    "args": [[]],
+    "implicit_reads": ["rsi", "flag"],
+    "implicit_writes": ["rax", "rsi"],
+    "url": "https://www.felixcloutier.com/x86/lods:lodsb:lodsw:lodsd:lodsq"
+  },
+  "LZCNT": {
+    "args": [
+      ["r16", "r/m16"],
+      ["r32", "r/m32"],
+      ["r64", "r/m64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/lzcnt",
+    "undefined_flags": ["OF", "SF", "PF", "AF"]
+  },
+  "MFENCE": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/mfence"
+  },
+  "MOVBE": {
+    "args": [
+      ["r16", "m16"],
+      ["r32", "m32"],
+      ["r64", "m64"],
+      ["m16", "r16"],
+      ["m32", "r32"],
+      ["m64", "r64"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/movbe"
+  },
+  "MOVS$(SZ)": {
+    "args": [[]],
+    "implicit_reads": ["rsi", "rdi", "flag"],
+    "implicit_writes": ["rsi", "rdi"],
+    "url": "https://www.felixcloutier.com/x86/movs:movsb:movsw:movsd:movsq"
+  },
+  "MOVSXD": {
+    "args": [["r64", "r/m32"]],
+    "url": "https://www.felixcloutier.com/x86/movsx:movsxd"
+  },
+  "MULX": {
+    "args": [
+      ["r32", "r32", "r/m32"],
+      ["r64", "r64", "r/m64"]
+    ],
+    "implicit_reads": ["rdx"],
+    "url": "https://www.felixcloutier.com/x86/mulx"
+  },
+  "OUT": {
+    "args": [
+      ["imm8", "al"],
+      ["imm8", "ax"],
+      ["imm8", "eax"],
+      ["dx", "al"],
+      ["dx", "ax"],
+      ["dx", "eax"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/out"
+  },
+  "OUTS$(BWD)": {
+    "args": [[]],
+    "implicit_reads": ["rdx", "rsi", "flag"],
+    "implicit_writes": ["rsi"],
+    "url": "https://www.felixcloutier.com/x86/outs:outsb:outsw:outsd"
+  },
+  "PAUSE": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/pause"
+  },
+  "PDEP": {
+    "args": [
+      ["r32", "r32", "r/m32"],
+      ["r64", "r64", "r/m64"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pdep"
+  },
+  "PEXT": {
+    "args": [
+      ["r32", "r32", "r/m32"],
+      ["r64", "r64", "r/m64"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pext"
+  },
+  "POP": {
+    "args": [["r16"], ["r64"], ["r/m16"], ["r/m64"]],
+    "stack_read": true,
+    "implicit_reads": ["rsp"],
+    "implicit_writes": ["rsp"],
+    "url": "https://www.felixcloutier.com/x86/pop"
+  },
+  "POPFQ": {
+    "args": [[]],
+    "stack_read": true,
+    "implicit_reads": ["rsp"],
+    "implicit_writes": ["rsp", "flag"],
+    "url": "https://www.felixcloutier.com/x86/popf:popfd:popfq"
+  },
+  "PREFETCHNTA": {
+    "args": [["m8"]],
+    "url": "https://www.felixcloutier.com/x86/prefetchh"
+  },
+  "PREFETCHT0": {
+    "args": [["m8"]],
+    "url": "https://www.felixcloutier.com/x86/prefetchh"
+  },
+  "PREFETCHT1": {
+    "args": [["m8"]],
+    "url": "https://www.felixcloutier.com/x86/prefetchh"
+  },
+  "PREFETCHT2": {
+    "args": [["m8"]],
+    "url": "https://www.felixcloutier.com/x86/prefetchh"
+  },
+  "PUSH": {
+    "args": [
+      ["r16"],
+      ["r64"],
+      ["imm8"],
+      ["imm16"],
+      ["imm32"],
+      ["r/m16"],
+      ["r/m64"]
+    ],
+    "stack_write": true,
+    "implicit_reads": ["rsp"],
+    "implicit_writes": ["rsp"],
+    "url": "https://www.felixcloutier.com/x86/push"
+  },
+  "PUSHFQ": {
+    "args": [[]],
+    "stack_write": true,
+    "implicit_reads": ["rsp", "flag"],
+    "implicit_writes": ["rsp"],
+    "url": "https://www.felixcloutier.com/x86/pushf:pushfd:pushfq"
+  },
+  "RCL": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF"],
+    "url": "https://www.felixcloutier.com/x86/rcl:rcr:rol:ror"
+  },
+  "RCR": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_reads": ["flag"],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF"],
+    "url": "https://www.felixcloutier.com/x86/rcl:rcr:rol:ror"
+  },
+  "RDPMC": {
+    "args": [[]],
+    "implicit_reads": ["rcx"],
+    "implicit_writes": ["rax", "rdx"],
+    "url": "https://www.felixcloutier.com/x86/rdpmc"
+  },
+  "RET": {
+    "args": [[], ["imm16"]],
+    "control_flow": true,
+    "stack_read": true,
+    "implicit_reads": ["rsp"],
+    "implicit_writes": ["rsp"],
+    "url": "https://www.felixcloutier.com/x86/ret"
+  },
+  "ROL": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF"],
+    "url": "https://www.felixcloutier.com/x86/rcl:rcr:rol:ror"
+  },
+  "ROR": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF"],
+    "url": "https://www.felixcloutier.com/x86/rcl:rcr:rol:ror"
+  },
+  "RORX": {
+    "args": [
+      ["r32", "r/m32", "imm8"],
+      ["r64", "r/m64", "imm8"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/rorx"
+  },
+  "SAHF": {
+    "args": [[]],
+    "implicit_reads": ["rax"],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/sahf"
+  },
+  "SAL": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF", "AF"],
+    "url": "https://www.felixcloutier.com/x86/sal:sar:shl:shr"
+  },
+  "SAR": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF", "AF"],
+    "url": "https://www.felixcloutier.com/x86/sal:sar:shl:shr"
+  },
+  "SARX": {
+    "args": [
+      ["r32", "r/m32", "r32"],
+      ["r64", "r/m64", "r64"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/sarx:shlx:shrx"
+  },
+  "SCAS$(SZ)": {
+    "args": [[]],
+    "implicit_reads": ["rax", "rdi", "flag"],
+    "implicit_writes": ["rdi", "flag"],
+    "url": "https://www.felixcloutier.com/x86/scas:scasb:scasw:scasd"
+  },
+  "SFENCE": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/sfence"
+  },
+  "SHL": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF", "AF"],
+    "url": "https://www.felixcloutier.com/x86/sal:sar:shl:shr"
+  },
+  "SHLD": {
+    "args": [
+      ["r/m16", "r16", "imm8"],
+      ["r/m32", "r32", "imm8"],
+      ["r/m64", "r64", "imm8"],
+      ["r/m16", "r16", "cl"],
+      ["r/m32", "r32", "cl"],
+      ["r/m64", "r64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF", "AF"],
+    "url": "https://www.felixcloutier.com/x86/shld"
+  },
+  "SHLX": {
+    "args": [
+      ["r32", "r/m32", "r32"],
+      ["r64", "r/m64", "r64"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/sarx:shlx:shrx"
+  },
+  "SHR": {
+    "args": [
+      ["r/m8", "imm8"],
+      ["r/m16", "imm8"],
+      ["r/m32", "imm8"],
+      ["r/m64", "imm8"],
+      ["r/m8", "cl"],
+      ["r/m16", "cl"],
+      ["r/m32", "cl"],
+      ["r/m64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF", "AF"],
+    "url": "https://www.felixcloutier.com/x86/sal:sar:shl:shr"
+  },
+  "SHRD": {
+    "args": [
+      ["r/m16", "r16", "imm8"],
+      ["r/m32", "r32", "imm8"],
+      ["r/m64", "r64", "imm8"],
+      ["r/m16", "r16", "cl"],
+      ["r/m32", "r32", "cl"],
+      ["r/m64", "r64", "cl"]
+    ],
+    "implicit_writes": ["flag"],
+    "undefined_flags": ["OF", "AF"],
+    "url": "https://www.felixcloutier.com/x86/shrd"
+  },
+  "SHRX": {
+    "args": [
+      ["r32", "r/m32", "r32"],
+      ["r64", "r/m64", "r64"]
+    ],
+    "url": "https://www.felixcloutier.com/x86/sarx:shlx:shrx"
+  },
+  "STAC": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/stac"
+  },
+  "STC": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/stc"
+  },
+  "STD": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/std"
+  },
+  "STI": {
+    "args": [[]],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/sti"
+  },
+  "STOS$(SZ)": {
+    "args": [[]],
+    "implicit_reads": ["rax", "rdi", "flag"],
+    "implicit_writes": ["rdi"],
+    "url": "https://www.felixcloutier.com/x86/stos:stosb:stosw:stosd:stosq"
+  },
+  "SWAPGS": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/swapgs"
+  },
+  "SYSCALL": {
+    "args": [[]],
+    "control_flow": true,
+    "url": "https://www.felixcloutier.com/x86/syscall"
+  },
+  "SYSENTER": {
+    "args": [[]],
+    "control_flow": true,
+    "url": "https://www.felixcloutier.com/x86/sysenter"
+  },
+  "SYSEXIT": {
+    "args": [[]],
+    "control_flow": true,
+    "url": "https://www.felixcloutier.com/x86/sysexit"
+  },
+  "TZCNT": {
+    "args": [
+      ["r16", "r/m16"],
+      ["r32", "r/m32"],
+      ["r64", "r/m64"]
+    ],
+    "implicit_writes": ["flag"],
+    "url": "https://www.felixcloutier.com/x86/tzcnt",
+    "undefined_flags": ["OF", "SF", "PF", "AF"]
+  },
+  "UD2": {
+    "args": [[]],
+    "url": "https://www.felixcloutier.com/x86/ud"
+  },
+  "XLATB": {
+    "args": [[]],
+    "implicit_reads": ["rax", "rbx"],
+    "implicit_writes": ["rax"],
+    "url": "https://www.felixcloutier.com/x86/xlat:xlatb"
+  },
+  "XSETBV": {
+    "args": [[]],
+    "implicit_reads": ["rax", "rdx", "rcx"],
+    "url": "https://www.felixcloutier.com/x86/xsetbv"
+  }
+}

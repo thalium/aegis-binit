@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: x86db
+      POSTGRES_PASSWORD: x86db
+      POSTGRES_DB: x86db
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U x86db -d x86db"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  web:
+    build:
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      X86DB_DSN: postgresql://x86db:x86db@db:5432/x86db
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

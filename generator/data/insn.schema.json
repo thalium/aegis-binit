@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "binit/generator/data/insn.schema.json",
+  "title": "x64 instruction metadata",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "$(CC)": {
+      "description": "Condition-code suffix values used by templated instruction names such as CMOV$(CC) and SET$(CC).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "patternProperties": {
+    "^\\$\\([A-Z][A-Z0-9]*\\)$": {
+      "$ref": "#/$defs/placeholderValues"
+    },
+    "^[A-Z][A-Z0-9]*(\\$\\([A-Z][A-Z0-9]*\\))?$": {
+      "$ref": "#/$defs/instructionSpec"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "placeholderValues": {
+      "description": "Placeholder suffix values used by templated instruction names such as CMOV$(CC), MOVS$(SZ), or VPADD$(BDQW).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "instructionSpec": {
+      "type": "object",
+      "required": ["args", "url"],
+      "properties": {
+        "args": {
+          "description": "Allowed operand forms for this instruction. Each nested array is one valid operand list.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+
+        "implicit_reads": {
+          "description": "Architectural state fields implicitly read by the instruction beyond its explicit operands.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+
+        "implicit_writes": {
+          "description": "Architectural state fields implicitly written by the instruction beyond its explicit operands.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+
+        "stack_read": {
+          "description": "Whether the instruction implicitly reads from the stack.",
+          "type": "boolean"
+        },
+
+        "stack_write": {
+          "description": "Whether the instruction implicitly writes to the stack.",
+          "type": "boolean"
+        },
+
+        "control_flow": {
+          "description": "Whether this instruction changes control flow. Target operands use the generator's executable target address domain.",
+          "type": "boolean"
+        },
+
+        "undefined_flags": {
+          "description": "Architectural flags that are undefined after executing the instruction.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["OF", "SF", "ZF", "AF", "CF", "PF"]
+          }
+        },
+
+        "url": {
+          "description": "Reference URL for the instruction semantics.",
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
