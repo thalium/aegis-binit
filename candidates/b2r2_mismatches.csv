@@ -1,0 +1,1 @@
+tool,test_case_id,state_index,instruction,opcode,initial_state_json,expected_outcome,actual_outcome,expected_exception,actual_exception,expected_state_json,actual_state_json,diff_json,ignored_flags,mismatch_reason

@@ -9,6 +9,7 @@ type cli = {
   mutable sample_states_per_case : int option;
   mutable sample_seed : int;
   mutable limit_states : int option;
+  mutable ignore_af : bool;
   mutable output : string;
 }
 
@@ -39,6 +40,7 @@ let parse_args () =
       sample_states_per_case = None;
       sample_seed = 0;
       limit_states = None;
+      ignore_af = false;
       output = "candidates/binsec_mismatches.csv";
     }
   in
@@ -68,6 +70,9 @@ let parse_args () =
           (fun value ->
             cli.limit_states <- Some (positive_int "--limit-states" value)),
         "VALUE stop after processing this many state rows" );
+      ( "--ignore-af",
+        Arg.Unit (fun () -> cli.ignore_af <- true),
+        "Always ignore AF differences" );
       ( "--output",
         Arg.String (fun value -> cli.output <- value),
         "VALUE mismatch CSV path (default: candidates/binsec_mismatches.csv)" ) ]
@@ -95,7 +100,8 @@ let run () =
     Fun.protect
       ~finally:(fun () -> close_out channel)
       (fun () ->
-        Lib.Engine.process_rows ?limit_states:cli.limit_states ~total_rows
+        Lib.Engine.process_rows ?limit_states:cli.limit_states
+          ~ignore_af:cli.ignore_af ~total_rows
           ~write_mismatch:(fun row actual comparison ->
             Lib.Csv_report.write_mismatch channel row actual comparison;
             flush channel)
@@ -103,13 +109,14 @@ let run () =
           (fun consume -> Lib.Db.iter_rows db_options consume))
   in
   Printf.printf
-    "processed=%d mismatches=%d expected_exceptions=%d backend_errors=%d skipped_after_failure=%d sampled_per_case=%s sample_seed=%s elapsed=%.2fs output=%s\n"
+    "processed=%d mismatches=%d expected_exceptions=%d backend_errors=%d skipped_after_failure=%d sampled_per_case=%s sample_seed=%s ignore_af=%b elapsed=%.2fs output=%s\n"
     stats.processed stats.mismatches stats.expected_exceptions
     stats.backend_errors stats.skipped_after_failure
     (Option.map string_of_int cli.sample_states_per_case
     |> Option.value ~default:"all")
     (if Option.is_some cli.sample_states_per_case then string_of_int cli.sample_seed
      else "n/a")
+    cli.ignore_af
     (Unix.gettimeofday () -. started_at)
     cli.output
 

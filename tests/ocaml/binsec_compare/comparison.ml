@@ -92,8 +92,8 @@ let validate_scalar_row row =
 let known_flag_names =
   State.flag_bits |> List.map fst |> List.to_seq |> String_set.of_seq
 
-let ignored_flags row =
-  row.undefined_flags
+let ignored_flags ?(ignore_af = false) row =
+  (if ignore_af then "AF" :: row.undefined_flags else row.undefined_flags)
   |> List.filter (fun flag -> String_set.mem flag known_flag_names)
   |> List.sort_uniq String.compare
 
@@ -158,8 +158,8 @@ let make_result row actual ignored matches mismatch_reason diff =
     actual_exception = actual_exception actual;
   }
 
-let compare_execution row actual =
-  let ignored = ignored_flags row in
+let compare_execution ?(ignore_af = false) row actual =
+  let ignored = ignored_flags ~ignore_af row in
   let expected_class = expected_outcome row in
   let actual_class = outcome_class actual in
   if expected_class <> actual_class then

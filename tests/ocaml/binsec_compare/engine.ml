@@ -49,7 +49,8 @@ let failure progress row reason =
     row.Comparison.instruction row.test_case_id row.state_index reason
     row.instruction_id
 
-let process_rows ?limit_states ~total_rows ~write_mismatch ~execute rows =
+let process_rows ?limit_states ?(ignore_af = false) ~total_rows ~write_mismatch
+    ~execute rows =
   let progress = make_progress total_rows in
   let stats = ref empty_stats in
   let failed_instruction_ids = ref Int_set.empty in
@@ -93,7 +94,9 @@ let process_rows ?limit_states ~total_rows ~write_mismatch ~execute rows =
                       stats :=
                         { !stats with backend_errors = !stats.backend_errors + 1 }
                   | Comparison.Normal _ | Comparison.Exception _ -> ());
-                  let comparison = Comparison.compare_execution row actual in
+                  let comparison =
+                    Comparison.compare_execution ~ignore_af row actual
+                  in
                   if not comparison.matches then (
                     write_mismatch row actual comparison;
                     stats :=

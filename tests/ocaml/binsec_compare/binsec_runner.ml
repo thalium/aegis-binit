@@ -75,6 +75,11 @@ let read_mem0 path =
   Path.read path None ~addr:(constant64 State.mem0_addr) 8 Machine.LittleEndian
   |> Path.eval_v path |> Bitvector.value_of |> State.z64
 
+(* Aegis places each opcode immediately before the fire page. *)
+let instruction_addr opcode =
+  Virtual_address.of_bigint
+    Z.(sub State.fire_start_addr (of_int (Binstream.length opcode)))
+
 let status_to_string = function
   | Halt -> "halt"
   | Cut -> "cut"
@@ -215,9 +220,9 @@ let collect_state path uses_mem0 =
 let execute row =
   try
     Kernel_options.Machine.set Machine.amd64;
+    let opcode = Binstream.of_nibbles row.Comparison.opcode in
     let instruction =
-      Binstream.of_nibbles row.Comparison.opcode
-      |> Disasm_core.decode_binstream |> fst
+      Disasm_core.decode_binstream ~base:(instruction_addr opcode) opcode |> fst
     in
     let graph = Ir.Graph.of_instruction instruction in
     let config =

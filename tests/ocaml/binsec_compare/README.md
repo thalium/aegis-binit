@@ -10,26 +10,21 @@ Install `opam`, a C build toolchain, `pkg-config`, GMP development headers, and
 PostgreSQL `libpq` development headers. The OCaml PostgreSQL package needs the
 `libpq` headers at build time.
 
-On Fedora with PGDG `libpq5` installed, use the matching `libpq5-devel` package
-instead of the Fedora `libpq-devel` package.
+<!-- On Fedora, use the matching `libpq5-devel` package -->
+
+The opam dependencies include `unisim_archisec`, which Binsec needs to decode
+x86-64 instructions.
 
 ## Set up an opam switch
 
 Create a project-local OCaml 4.14 switch and install the tool dependencies:
 
 ```bash
+opam update
 cd tests/ocaml/binsec_compare
-opam switch create . 4.14.2
+opam switch create . 4.14.2 --deps-only --with-test
 eval "$(opam env)"
-opam install . --deps-only --with-test
 cd ../../..
-```
-
-If an appropriate opam switch is already active, only install the dependencies
-from the repository root:
-
-```bash
-opam install ./tests/ocaml/binsec_compare --deps-only --with-test
 ```
 
 ## Run the unit tests
@@ -38,7 +33,8 @@ The unit tests exercise the comparison logic and Binsec runner without a
 PostgreSQL database:
 
 ```bash
-opam exec -- dune runtest --root tests/ocaml/binsec_compare
+opam exec --switch ./tests/ocaml/binsec_compare -- \
+  dune runtest --root tests/ocaml/binsec_compare
 ```
 
 ## Run the comparison
@@ -57,13 +53,23 @@ cd ..
 Run one row as a smoke test:
 
 ```bash
-opam exec -- dune exec --root tests/ocaml/binsec_compare binsec-compare -- --limit-states 1
+opam exec --switch ./tests/ocaml/binsec_compare -- \
+  dune exec --root tests/ocaml/binsec_compare ./main.exe -- --limit-states 1
 ```
 
 Run a sampled comparison:
 
 ```bash
-opam exec -- dune exec --root tests/ocaml/binsec_compare binsec-compare -- --sample-states-per-case 10
+opam exec --switch ./tests/ocaml/binsec_compare -- \
+  dune exec --root tests/ocaml/binsec_compare ./main.exe -- --sample-states-per-case 10
+```
+
+Pass `--ignore-af` to always exclude the auxiliary-carry flag from state
+comparisons, including rows where the database does not mark `AF` as undefined:
+
+```bash
+opam exec --switch ./tests/ocaml/binsec_compare -- \
+  dune exec --root tests/ocaml/binsec_compare ./main.exe -- --ignore-af --sample-states-per-case 10
 ```
 
 The database connection defaults to:
@@ -77,5 +83,6 @@ are written to `candidates/binsec_mismatches.csv`. Use `--help` to list the
 available filters and output options:
 
 ```bash
-opam exec -- dune exec --root tests/ocaml/binsec_compare binsec-compare -- --help
+opam exec --switch ./tests/ocaml/binsec_compare -- \
+  dune exec --root tests/ocaml/binsec_compare ./main.exe -- --help
 ```

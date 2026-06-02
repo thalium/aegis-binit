@@ -59,6 +59,9 @@ dotnet restore tests/fsharp/b2r2_compare/B2R2Compare.fsproj
 dotnet build tests/fsharp/b2r2_compare/B2R2Compare.fsproj --no-restore
 ```
 
+See [`fsharp/b2r2_compare/README.md`](fsharp/b2r2_compare/README.md) for the
+prerequisites and database preparation steps.
+
 Run a sampled comparison:
 
 ```bash
@@ -77,25 +80,27 @@ directly from PostgreSQL and replays the scalar state surface through Binsec:
 `rax`, `rbx`, `rcx`, `rdx`, `r8`, `r9`, `rbp`, `rsp`, arithmetic flags, and the
 optional scratch-memory value.
 
-Use an opam switch with Binsec installed, then install the remaining project
-dependencies from the repository root:
+Create the project-local opam switch as described in
+[`ocaml/binsec_compare/README.md`](ocaml/binsec_compare/README.md), then run the
+unit tests from the repository root:
 
 ```bash
-opam install ./tests/ocaml/binsec_compare --deps-only --with-test
-opam exec -- dune runtest --root tests/ocaml/binsec_compare
+opam exec --switch ./tests/ocaml/binsec_compare -- \
+  dune runtest --root tests/ocaml/binsec_compare
 ```
 
 The OCaml PostgreSQL binding needs `libpq` development headers. On Fedora with
 PGDG `libpq5` installed, use the matching `libpq5-devel` package instead of the
 Fedora `libpq-devel` package.
 
-See [`ocaml/binsec_compare/README.md`](ocaml/binsec_compare/README.md) for a
-clean project-local opam switch setup and the database preparation steps.
+The detailed README also covers existing-switch dependency updates and database
+preparation.
 
 Run a sampled comparison:
 
 ```bash
-opam exec -- dune exec --root tests/ocaml/binsec_compare binsec-compare -- --sample-states-per-case 10
+opam exec --switch ./tests/ocaml/binsec_compare -- \
+  dune exec --root tests/ocaml/binsec_compare ./main.exe -- --sample-states-per-case 10
 ```
 
 Use `--limit-states 1` for a quick smoke run and `--help` for filters and output

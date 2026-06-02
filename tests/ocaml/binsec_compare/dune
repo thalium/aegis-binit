@@ -4,6 +4,7 @@
  (libraries
   binsec
   binsec.cli.disasm
+  binsec.isa.x86_64
   binsec.sse
   binsec.sse.loader
   binsec.symbolic

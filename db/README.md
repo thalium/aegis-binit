@@ -34,7 +34,7 @@ docker compose up --build -d
 Install the generator dependencies and populate the database:
 
 ```bash
-uv sync --all-extras
+uv sync --extra generator
 uv run --extra generator python generator/make_test_cases.py
 ```
 

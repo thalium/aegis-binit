@@ -10,6 +10,7 @@ let input_keys = scalar_register_keys @ [ "flag"; "mem0_value" ]
 let output_keys = input_keys
 
 let mem0_addr = Z.of_string "0x666666010100"
+let fire_start_addr = Z.of_string "0x666666661000"
 let mask64 = Z.(pred (shift_left one 64))
 let z64 value = Z.logand value mask64
 let set_bit value bit = Z.logor value (Z.shift_left Z.one bit)

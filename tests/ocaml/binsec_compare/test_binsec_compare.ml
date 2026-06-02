@@ -49,6 +49,15 @@ let test_undefined_flag_masking _ =
   assert_bool "CF should be ignored"
     (Lib.Comparison.compare_execution row actual).matches
 
+let test_ignore_af _ =
+  let row = row ~expected_final_state:(Some (state [ ("flag", "0") ])) () in
+  let actual = Lib.Comparison.Normal (state [ ("flag", "0x10") ]) in
+  assert_bool "AF should be compared by default"
+    (not (Lib.Comparison.compare_execution row actual).matches);
+  let result = Lib.Comparison.compare_execution ~ignore_af:true row actual in
+  assert_bool "AF should be ignored when requested" result.matches;
+  assert_equal [ "AF" ] result.ignored_flags
+
 let test_scalar_contract _ =
   let row = row ~initial_state:(state [ ("rsi", "1") ]) () in
   assert_equal
@@ -103,6 +112,18 @@ let test_limit_stops_row_source _ =
   assert_equal 1 stats.processed;
   assert_equal 2 !produced
 
+let test_engine_ignore_af _ =
+  let stats =
+    Lib.Engine.process_rows ~ignore_af:true ~total_rows:1
+      ~write_mismatch:(fun _ _ _ -> assert_failure "unexpected mismatch")
+      ~execute:(fun _ -> Lib.Comparison.Normal (state [ ("flag", "0x10") ]))
+      (fun consume ->
+        consume
+          (row ~expected_final_state:(Some (state [ ("flag", "0") ])) ()))
+  in
+  assert_equal 1 stats.processed;
+  assert_equal 0 stats.mismatches
+
 let test_runner_mov _ =
   let row =
     row
@@ -116,7 +137,7 @@ let test_runner_mov _ =
       assert_failure ("unexpected exception: " ^ detail)
   | Lib.Comparison.Backend_error error -> assert_failure error
 
-let test_runner_mem0 _ =
+let test_runner_mem0_indirect_store _ =
   let row =
     row ~instruction:"mov qword ptr [rax], rbx" ~opcode:"48 89 18"
       ~initial_state:
@@ -130,6 +151,37 @@ let test_runner_mem0 _ =
   match Lib.Binsec_runner.execute row with
   | Lib.Comparison.Normal output ->
       assert_z "0x1234" (Option.get (Lib.State.find_opt "mem0_value" output))
+  | Lib.Comparison.Exception detail ->
+      assert_failure ("unexpected exception: " ^ detail)
+  | Lib.Comparison.Backend_error error -> assert_failure error
+
+let test_runner_mem0_absolute_store _ =
+  let row =
+    row ~instruction:"mov qword ptr [0x666666010100], rbx"
+      ~opcode:"48 89 1d 00 f1 9a ff"
+      ~initial_state:(state [ ("rbx", "0x1234"); ("mem0_value", "0"); ("flag", "0") ])
+      ~expected_final_state:
+        (Some (state [ ("mem0_value", "0x1234"); ("flag", "0") ]))
+      ()
+  in
+  match Lib.Binsec_runner.execute row with
+  | Lib.Comparison.Normal output ->
+      assert_z "0x1234" (Option.get (Lib.State.find_opt "mem0_value" output))
+  | Lib.Comparison.Exception detail ->
+      assert_failure ("unexpected exception: " ^ detail)
+  | Lib.Comparison.Backend_error error -> assert_failure error
+
+let test_runner_mem0_absolute_load _ =
+  let row =
+    row ~instruction:"mov rax, qword ptr [0x666666010100]"
+      ~opcode:"48 8b 05 00 f1 9a ff"
+      ~initial_state:(state [ ("rax", "0"); ("mem0_value", "0x1234"); ("flag", "0") ])
+      ~expected_final_state:(Some (state [ ("rax", "0x1234"); ("flag", "0") ]))
+      ()
+  in
+  match Lib.Binsec_runner.execute row with
+  | Lib.Comparison.Normal output ->
+      assert_z "0x1234" (Option.get (Lib.State.find_opt "rax" output))
   | Lib.Comparison.Exception detail ->
       assert_failure ("unexpected exception: " ^ detail)
   | Lib.Comparison.Backend_error error -> assert_failure error
@@ -160,13 +212,17 @@ let tests =
   "binsec compare"
   >::: [ "JSON unsigned u64" >:: test_json_u64;
          "undefined flag masking" >:: test_undefined_flag_masking;
+         "ignore AF" >:: test_ignore_af;
          "scalar contract" >:: test_scalar_contract;
          "state mismatch" >:: test_state_mismatch;
          "skip after first instruction failure"
          >:: test_skip_after_first_instruction_failure;
          "limit stops row source" >:: test_limit_stops_row_source;
+         "engine ignore AF" >:: test_engine_ignore_af;
          "runner mov" >:: test_runner_mov;
-         "runner mem0" >:: test_runner_mem0;
+         "runner mem0 indirect store" >:: test_runner_mem0_indirect_store;
+         "runner mem0 absolute store" >:: test_runner_mem0_absolute_store;
+         "runner mem0 absolute load" >:: test_runner_mem0_absolute_load;
          "runner division fault" >:: test_runner_division_fault;
          "runner unsupported opcode" >:: test_runner_unsupported ]
 
