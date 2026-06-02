@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Comparison.fs" />
+    <Compile Include="Db.fs" />
+    <Compile Include="B2R2Runner.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="B2R2.MiddleEnd.ConcEval" Version="0.10.0" />
+    <PackageReference Include="FSharp.Core" Version="10.1.300" />
+    <PackageReference Include="Npgsql" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

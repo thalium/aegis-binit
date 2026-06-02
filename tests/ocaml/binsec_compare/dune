@@ -1,0 +1,23 @@
+(library
+ (name binsec_compare_lib)
+ (modules state comparison csv_report db binsec_runner engine)
+ (libraries
+  binsec
+  binsec.cli.disasm
+  binsec.sse
+  binsec.sse.loader
+  binsec.symbolic
+  postgresql
+  unix
+  yojson))
+
+(executable
+ (name main)
+ (modules main)
+ (public_name binsec-compare)
+ (libraries binsec_compare_lib unix))
+
+(test
+ (name test_binsec_compare)
+ (modules test_binsec_compare)
+ (libraries binsec_compare_lib ounit2))

@@ -1,0 +1,9 @@
+(lang dune 3.18)
+
+(name binsec_compare)
+
+(generate_opam_files false)
+
+(package
+ (name binsec_compare)
+ (synopsis "Replay binit x86 scalar test rows through Binsec"))
