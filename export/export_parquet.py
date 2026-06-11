@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+
+import argparse
+import json
+import os
+import shutil
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import psycopg
+from psycopg.rows import dict_row
+
+DEFAULT_DSN = os.environ.get(
+    "X86DB_DSN", "postgresql://x86db:x86db@localhost:5432/x86db"
+)
+
+EXPORT_QUERIES = {
+    "instructions": """
+        SELECT
+            i.id AS instruction_id,
+            i.name,
+            i.url,
+            COALESCE(
+                array_agg(DISTINCT it.tag) FILTER (WHERE it.tag IS NOT NULL),
+                ARRAY[]::text[]
+            ) AS tags,
+            COALESCE(
+                array_agg(DISTINCT uf.flag) FILTER (WHERE uf.flag IS NOT NULL),
+                ARRAY[]::text[]
+            ) AS undefined_flags
+        FROM instructions i
+        LEFT JOIN instruction_tags it
+            ON it.instruction_id = i.id
+        LEFT JOIN instruction_undefined_flags uf
+            ON uf.instruction_id = i.id
+        GROUP BY i.id, i.name, i.url
+        ORDER BY i.id;
+    """,
+
+    "test_cases": """
+        SELECT
+            tc.id AS test_case_id,
+            tc.instruction,
+            tc.opcode,
+            tc.instruction_id,
+            i.name AS instruction_name,
+            tc.initial_states::text AS initial_states,
+            jsonb_array_length(tc.initial_states) AS initial_state_count
+        FROM test_cases tc
+        JOIN instructions i
+            ON i.id = tc.instruction_id
+        ORDER BY tc.id;
+    """,
+
+    "test_results": """
+        SELECT
+            tr.test_case_id,
+            tr.state_index,
+            tc.instruction_id,
+            i.name AS instruction_name,
+            tc.opcode,
+            tr.exception_kind,
+            tr.final_state::text AS final_state
+        FROM test_results tr
+        JOIN test_cases tc
+            ON tc.id = tr.test_case_id
+        JOIN instructions i
+            ON i.id = tc.instruction_id
+        ORDER BY tr.test_case_id, tr.state_index;
+    """,
+}
+
+
+SCHEMAS = {
+    "instructions": pa.schema([
+        ("instruction_id", pa.int32()),
+        ("name", pa.string()),
+        ("url", pa.string()),
+        ("tags", pa.list_(pa.string())),
+        ("undefined_flags", pa.list_(pa.string())),
+    ]),
+
+    "test_cases": pa.schema([
+        ("test_case_id", pa.int64()),
+        ("instruction", pa.string()),
+        ("opcode", pa.string()),
+        ("instruction_id", pa.int32()),
+        ("instruction_name", pa.string()),
+        ("initial_states", pa.string()),
+        ("initial_state_count", pa.int32()),
+    ]),
+
+    "test_results": pa.schema([
+        ("test_case_id", pa.int64()),
+        ("state_index", pa.int32()),
+        ("instruction_id", pa.int32()),
+        ("instruction_name", pa.string()),
+        ("opcode", pa.string()),
+        ("exception_kind", pa.string()),
+        ("final_state", pa.string()),
+    ]),
+}
+
+
+def rows_to_arrow_table(rows: list[dict[str, Any]], schema: pa.Schema) -> pa.Table:
+    """
+    Convert psycopg dict rows into a PyArrow table with a fixed public schema.
+    Missing columns are filled with None.
+    """
+    columns: dict[str, list[Any]] = {
+        field.name: [] for field in schema
+    }
+
+    for row in rows:
+        for field in schema:
+            value = row.get(field.name)
+
+            # psycopg may return PostgreSQL arrays as lists already.
+            # Ensure nullable list columns are normalized to [] where appropriate.
+            if field.name in {"tags", "undefined_flags"} and value is None:
+                value = []
+
+            columns[field.name].append(value)
+
+    arrays = [
+        pa.array(columns[field.name], type=field.type)
+        for field in schema
+    ]
+
+    return pa.Table.from_arrays(arrays, schema=schema)
+
+
+def export_query(
+    conn: psycopg.Connection,
+    name: str,
+    query: str,
+    output_path: Path,
+    compression: str,
+) -> int:
+    schema = SCHEMAS[name]
+
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(query)
+        rows = cur.fetchall()
+
+    table = rows_to_arrow_table(rows, schema)
+
+    pq.write_table(
+        table,
+        output_path,
+        compression=compression,
+        version="2.6",
+        use_dictionary=True,
+        write_statistics=True,
+    )
+
+    return table.num_rows
+
+
+def write_manifest(
+    output_dir: Path,
+    dataset_name: str,
+    version: str,
+    compression: str,
+    row_counts: dict[str, int],
+) -> None:
+    manifest = {
+        "dataset": dataset_name,
+        "version": version,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "format": "parquet",
+        "compression": compression.lower(),
+        "files": {
+            "instructions": "instructions.parquet",
+            "test_cases": "test_cases.parquet",
+            "test_results": "test_results.parquet",
+        },
+        "row_counts": row_counts,
+        "primary_keys": {
+            "instructions": ["instruction_id"],
+            "test_cases": ["test_case_id"],
+            "test_results": ["test_case_id", "state_index"],
+        },
+        "foreign_keys": {
+            "test_cases.instruction_id": "instructions.instruction_id",
+            "test_results.test_case_id": "test_cases.test_case_id",
+            "test_results.instruction_id": "instructions.instruction_id",
+        },
+        "json_columns": [
+            "test_cases.initial_states",
+            "test_results.final_state",
+        ],
+        "schemas": {
+            table_name: [
+                {
+                    "name": field.name,
+                    "type": str(field.type),
+                    "nullable": field.nullable,
+                }
+                for field in schema
+            ]
+            for table_name, schema in SCHEMAS.items()
+        },
+    }
+
+    manifest_path = output_dir / "manifest.json"
+
+    with manifest_path.open("w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+
+
+def replace_latest(version_dir: Path, latest_dir: Path) -> None:
+    tmp_latest = latest_dir.with_name(latest_dir.name + ".tmp")
+
+    if tmp_latest.exists():
+        shutil.rmtree(tmp_latest)
+
+    shutil.copytree(version_dir, tmp_latest)
+
+    if latest_dir.exists():
+        shutil.rmtree(latest_dir)
+
+    tmp_latest.rename(latest_dir)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Export PostgreSQL instruction test data to public Parquet files."
+    )
+
+    parser.add_argument(
+        "--dsn",
+        default=DEFAULT_DSN,
+        help=f"PostgreSQL DSN. Defaults to {DEFAULT_DSN}.",
+    )
+
+    parser.add_argument(
+        "--output-dir",
+        default="export",
+        help="Base output directory. Default: export",
+    )
+
+    parser.add_argument(
+        "--dataset-name",
+        default="instruction-test-results",
+        help="Dataset name for manifest.json.",
+    )
+
+    parser.add_argument(
+        "--version",
+        default=date.today().isoformat(),
+        help="Export version directory name. Default: today's date.",
+    )
+
+    parser.add_argument(
+        "--compression",
+        default="zstd",
+        choices=["zstd", "snappy", "gzip", "brotli", "none"],
+        help="Parquet compression codec. Default: zstd.",
+    )
+
+    parser.add_argument(
+        "--no-latest",
+        action="store_true",
+        help="Do not update export/latest.",
+    )
+
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+
+    if not args.dsn:
+        raise SystemExit(
+            "Missing PostgreSQL DSN. Pass --dsn or set DATABASE_URL."
+        )
+
+    compression = None if args.compression == "none" else args.compression
+
+    base_dir = Path(args.output_dir)
+    version_dir = base_dir / f"version={args.version}"
+    latest_dir = base_dir / "latest"
+
+    version_dir.mkdir(parents=True, exist_ok=True)
+
+    row_counts: dict[str, int] = {}
+
+    with psycopg.connect(args.dsn) as conn:
+        # Use a repeatable-read transaction so all files reflect the same snapshot.
+        conn.execute("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;")
+
+        for table_name, query in EXPORT_QUERIES.items():
+            output_path = version_dir / f"{table_name}.parquet"
+
+            count = export_query(
+                conn=conn,
+                name=table_name,
+                query=query,
+                output_path=output_path,
+                compression=compression,
+            )
+
+            row_counts[table_name] = count
+            print(f"wrote {output_path} rows={count}")
+
+        conn.execute("COMMIT;")
+
+    write_manifest(
+        output_dir=version_dir,
+        dataset_name=args.dataset_name,
+        version=args.version,
+        compression=args.compression,
+        row_counts=row_counts,
+    )
+
+    print(f"wrote {version_dir / 'manifest.json'}")
+
+    if not args.no_latest:
+        replace_latest(version_dir, latest_dir)
+        print(f"updated {latest_dir}")
+
+
+if __name__ == "__main__":
+    main()

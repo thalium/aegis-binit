@@ -1,0 +1,32 @@
+services:
+  web:
+    image: binit-public:latest
+    restart: unless-stopped
+    expose:
+      - "5000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    networks:
+      - internal
+
+networks:
+  internal:
+
+volumes:
+  caddy_data:
+  caddy_config:

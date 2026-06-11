@@ -11,7 +11,8 @@ dependencies = ["psycopg[binary]>=3.2,<4"]
 
 [project.optional-dependencies]
 generator = ["keystone-engine>=0.9.2,<0.10", "tqdm>=4.67,<5"]
-web = ["flask>=3.1,<4", "gunicorn>=23,<24"]
+export = ["pyarrow>=24,<25"]
+web = ["flask>=3.1,<4", "gunicorn>=23,<24", "duckdb>=1.5.3,<2"]
 lifter-angr = ["angr==9.2.191", "tqdm>=4.67,<5"]
 lifter-miasm = ["miasm==0.1.5", "tqdm>=4.67,<5"]
 lifter-radare2 = ["r2pipe>=1.9.8,<2", "tqdm>=4.67,<5"]
@@ -20,12 +21,19 @@ lifter-unicorn = ["unicorn==2.1.4", "tqdm>=4.67,<5"]
 
 [project.scripts]
 lifter-compare = "lifter_compare.cli:main"
+binit-export = "export.export_parquet:main"
 
 [dependency-groups]
 dev = ["flask>=3.1,<4", "pytest>=8.3,<9"]
 
 [tool.setuptools]
-packages = ["generator", "db", "lifter_compare", "lifter_compare.backends"]
+packages = [
+    "generator",
+    "db",
+    "lifter_compare",
+    "lifter_compare.backends",
+    "export",
+]
 
 [tool.setuptools.package-dir]
 lifter_compare = "tests/python/lifter_compare"

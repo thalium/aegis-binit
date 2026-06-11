@@ -20,7 +20,7 @@ Options:
     let mutable dsn = Db.defaultDsn
     let mutable sampleStatesPerCase = None
     let mutable limitStates = None
-    let mutable output = "../../candidates/b2r2_mismatches.csv"
+    let mutable output = "candidates/b2r2_mismatches.csv"
     let mutable index = 0
 
     let requireValue option =
@@ -64,6 +64,13 @@ Options:
         ExpectedExceptions = 0
         BackendErrors = 0
         SkippedAfterFailure = 0 }
+
+  let private exceptionMessage (ex: exn) =
+    let rec collect messages (current: exn) =
+      if isNull current then List.rev messages
+      else collect (current.Message :: messages) current.InnerException
+
+    collect [] ex |> String.concat ": "
 
   type private Progress(totalRows) =
     let interactive = not Console.IsErrorRedirected
@@ -150,5 +157,5 @@ Options:
         options.Output
       0
     with ex ->
-      eprintfn "error: %s" ex.Message
+      eprintfn "error: %s" (exceptionMessage ex)
       1

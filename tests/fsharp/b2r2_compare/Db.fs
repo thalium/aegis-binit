@@ -4,6 +4,8 @@ open System
 open Npgsql
 
 module Db =
+  let private noCommandTimeout = 0
+
   let private normalizeDsn (dsn: string) =
     if dsn.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase)
        || dsn.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) then
@@ -31,28 +33,30 @@ module Db =
   """
 
   let countExpectationRows options =
-    use conn = new NpgsqlConnection(options.Dsn)
-    conn.Open()
-    let sql =
-      match options.SampleStatesPerCase with
-      | None ->
-        $"""
-        SELECT COUNT(*)
-        FROM test_cases tc
-        JOIN LATERAL jsonb_array_elements(tc.initial_states) AS state_elem(value)
-          ON TRUE
-        WHERE {scalarWhere}
-        """
-      | Some _ ->
-        $"""
-        SELECT COALESCE(SUM(LEAST(jsonb_array_length(tc.initial_states), @sample_limit)), 0)
-        FROM test_cases tc
-        WHERE {scalarWhere}
-        """
-    use cmd = new NpgsqlCommand(sql, conn)
-    options.SampleStatesPerCase
-    |> Option.iter (fun limit -> cmd.Parameters.AddWithValue("@sample_limit", limit) |> ignore)
-    Convert.ToInt32(cmd.ExecuteScalar())
+    match options.LimitStates with
+    | Some limit -> limit
+    | None ->
+      use conn = new NpgsqlConnection(options.Dsn)
+      conn.Open()
+      let sql =
+        match options.SampleStatesPerCase with
+        | None ->
+          $"""
+          SELECT COALESCE(SUM(jsonb_array_length(tc.initial_states)), 0)
+          FROM test_cases tc
+          WHERE {scalarWhere}
+          """
+        | Some _ ->
+          $"""
+          SELECT COALESCE(SUM(LEAST(jsonb_array_length(tc.initial_states), @sample_limit)), 0)
+          FROM test_cases tc
+          WHERE {scalarWhere}
+          """
+      use cmd = new NpgsqlCommand(sql, conn)
+      cmd.CommandTimeout <- noCommandTimeout
+      options.SampleStatesPerCase
+      |> Option.iter (fun limit -> cmd.Parameters.AddWithValue("@sample_limit", limit) |> ignore)
+      Convert.ToInt32(cmd.ExecuteScalar())
 
   let iterExpectationRows options =
     seq {
@@ -78,8 +82,19 @@ module Db =
           ) AS sampled_idx
           """
       let sql =
+        let testCaseLimitSql =
+          match options.LimitStates with
+          | Some _ -> "LIMIT @test_case_limit"
+          | None -> ""
         $"""
-        WITH undefined_flags AS (
+        WITH candidate_test_cases AS (
+          SELECT tc.*
+          FROM test_cases tc
+          WHERE {scalarWhere}
+          ORDER BY tc.instruction_id, tc.id
+          {testCaseLimitSql}
+        ),
+        undefined_flags AS (
           SELECT instruction_id, array_agg(flag ORDER BY flag) AS undefined_flags
           FROM instruction_undefined_flags
           GROUP BY instruction_id
@@ -97,7 +112,7 @@ module Db =
           tr.final_state::text AS expected_final_state,
           tr.exception_kind AS expected_exception_kind,
           COALESCE(uf.undefined_flags, ARRAY[]::text[]) AS undefined_flags
-        FROM test_cases tc
+        FROM candidate_test_cases tc
         JOIN LATERAL (
           {sampledStatesSql}
         ) AS sampled_states ON TRUE
@@ -106,7 +121,6 @@ module Db =
          AND tr.state_index = sampled_states.state_index
         LEFT JOIN undefined_flags uf
           ON uf.instruction_id = tc.instruction_id
-        WHERE {scalarWhere}
         ORDER BY
           tc.instruction_id,
           CASE
@@ -119,8 +133,11 @@ module Db =
           state_index
         """
       use cmd = new NpgsqlCommand(sql, conn)
+      cmd.CommandTimeout <- noCommandTimeout
       options.SampleStatesPerCase
       |> Option.iter (fun limit -> cmd.Parameters.AddWithValue("@sample_limit", limit) |> ignore)
+      options.LimitStates
+      |> Option.iter (fun limit -> cmd.Parameters.AddWithValue("@test_case_limit", limit) |> ignore)
       use reader = cmd.ExecuteReader()
       while reader.Read() do
         yield
