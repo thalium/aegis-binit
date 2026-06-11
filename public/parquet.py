@@ -43,32 +43,9 @@ def open_db() -> duckdb.DuckDBPyConnection:
     test_cases = _parquet_path("test_cases.parquet")
     test_results = _parquet_path("test_results.parquet")
 
-    con.execute(
-        """
-        CREATE VIEW instructions AS
-        SELECT *
-        FROM read_parquet(?)
-        """,
-        [instructions],
-    )
-
-    con.execute(
-        """
-        CREATE VIEW test_cases AS
-        SELECT *
-        FROM read_parquet(?)
-        """,
-        [test_cases],
-    )
-
-    con.execute(
-        """
-        CREATE VIEW test_results AS
-        SELECT *
-        FROM read_parquet(?)
-        """,
-        [test_results],
-    )
+    con.read_parquet(instructions).create_view("instructions")
+    con.read_parquet(test_cases).create_view("test_cases")
+    con.read_parquet(test_results).create_view("test_results")
 
     return con
 
@@ -97,11 +74,11 @@ def list_mnemonics(
     params: list[Any] = []
 
     if search:
-        where.append("name ILIKE ?")
+        where.append("i.name ILIKE ?")
         params.append(f"%{search}%")
 
     if tag:
-        where.append("list_contains(tags, ?)")
+        where.append("list_contains(i.tags, ?)")
         params.append(tag)
 
     where_sql = f"WHERE {' AND '.join(where)}" if where else ""
@@ -114,14 +91,35 @@ def list_mnemonics(
     cur = con.execute(
         f"""
         SELECT
-            instruction_id,
-            name,
-            url,
-            tags,
-            undefined_flags
-        FROM instructions
+            i.instruction_id AS id,
+            i.instruction_id,
+            i.name,
+            i.url,
+            i.tags,
+            i.undefined_flags,
+            coalesce(tc.test_case_count, 0)::BIGINT AS test_case_count,
+            coalesce(sc.state_count, 0)::BIGINT AS state_count
+        FROM instructions i
+        LEFT JOIN (
+            SELECT
+                instruction_id,
+                count(*)::BIGINT AS test_case_count
+            FROM test_cases
+            GROUP BY instruction_id
+        ) tc
+            ON tc.instruction_id = i.instruction_id
+        LEFT JOIN (
+            SELECT
+                tc.instruction_id,
+                count(*)::BIGINT AS state_count
+            FROM test_cases tc
+            JOIN test_results tr
+                ON tr.test_case_id = tc.test_case_id
+            GROUP BY tc.instruction_id
+        ) sc
+            ON sc.instruction_id = i.instruction_id
         {where_sql}
-        ORDER BY name
+        ORDER BY i.name
         {limit_sql}
         """,
         params,
@@ -219,6 +217,7 @@ def search_for_autocomplete(con, q: str, *, limit: int) -> list[dict[str, Any]]:
     cur = con.execute(
         """
         SELECT
+            instruction_id AS id,
             instruction_id,
             name
         FROM instructions
@@ -349,14 +348,26 @@ def get_states_page(
         reg_names.update(initial_regs.keys())
         reg_names.update(final_regs.keys())
 
+        exc = result.get("exception_kind")
+
+        regs = {}
+        for name in sorted(set(initial_regs) | set(final_regs)):
+            regs[name] = {
+                "initial_value": initial_regs.get(name),
+                "final_value": final_regs.get(name),
+                "exception_kind": exc,
+                "changed": initial_regs.get(name) != final_regs.get(name),
+            }
+
         pivoted.append(
             {
                 "state_index": state_index,
-                "exception_kind": result.get("exception_kind"),
+                "exception_kind": exc,
                 "initial_state": initial_state,
                 "final_state": final_state,
                 "initial_regs": initial_regs,
                 "final_regs": final_regs,
+                "regs": regs,
             }
         )
 

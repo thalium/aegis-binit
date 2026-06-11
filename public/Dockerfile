@@ -2,8 +2,8 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY pyproject.toml ./
-RUN pip install --no-cache-dir ".[web]" \
+COPY public/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --create-home --shell /usr/sbin/nologin appuser
 
 # Copy the python files
@@ -13,7 +13,7 @@ COPY public/*.py ./
 COPY export/latest ./export/latest
 
 # Copy the templates
-COPY web/templates/ templates/
+COPY web/templates/ ./templates/
 
 USER appuser
 

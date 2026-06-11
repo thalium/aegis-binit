@@ -87,7 +87,12 @@ def hex64(value):
 
 @app.template_filter("thousands")
 def thousands(value):
-    return f"{value:,}"
+    if value is None:
+        return "0"
+    try:
+        return f"{int(value):,}"
+    except (TypeError, ValueError):
+        return "0"
 
 
 @app.route("/")
