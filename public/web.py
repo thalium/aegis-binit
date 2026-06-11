@@ -3,7 +3,6 @@ from pathlib import Path, PurePath
 from flask import (
     Flask,
     abort,
-    g,
     jsonify,
     render_template,
     request,
@@ -32,11 +31,18 @@ app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024
 
 PAGE_SIZE = 50
 MAX_PAGE = 10_000
+MAX_INDEX_RESULTS = 1_000
+
+# One connection per gunicorn worker process. Workers are sync (one request
+# at a time), so the connection is never used concurrently.
+_db = None
+
 
 def get_db():
-    if "db" not in g:
-        g.db = open_db()
-    return g.db
+    global _db
+    if _db is None:
+        _db = open_db()
+    return _db
 
 
 @app.after_request
@@ -57,13 +63,6 @@ def add_security_headers(response):
     return response
 
 
-@app.teardown_appcontext
-def close_db(_error=None):
-    con = g.pop("db", None)
-    if con is not None:
-        con.close()
-
-
 def query_int(
     name: str, default: int, *, minimum: int, maximum: int | None = None
 ) -> int:
@@ -81,6 +80,8 @@ def query_int(
 
 @app.template_filter("hex64")
 def hex64(value):
+    if value is None:
+        return "—"
     return f"0x{value % (2**64):016X}"
 
 
@@ -96,7 +97,7 @@ def index():
     avx_only = request.args.get("avx", "0") == "1"
     tag = "avx" if avx_only else ""
 
-    mnemonics = list_mnemonics(con, search=search, tag=tag)
+    mnemonics = list_mnemonics(con, search=search, tag=tag, limit=MAX_INDEX_RESULTS)
     total = count_mnemonics(con, search=search, tag=tag)
     results_count = count_test_results(con)
 

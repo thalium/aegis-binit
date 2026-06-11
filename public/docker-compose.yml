@@ -8,10 +8,17 @@ services:
       - PYTHONUNBUFFERED=1
     networks:
       - internal
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1g
 
   caddy:
     image: caddy:2
     restart: unless-stopped
+    environment:
+      - DOMAIN=${DOMAIN:?set DOMAIN to the public hostname}
     ports:
       - "80:80"
       - "443:443"

@@ -3,8 +3,6 @@ FROM python:3.12-slim
 WORKDIR /app
 
 COPY pyproject.toml ./
-COPY generator/ generator/
-COPY db/ db/
 RUN pip install --no-cache-dir ".[web]" \
     && useradd --create-home --shell /usr/sbin/nologin appuser
 
@@ -27,5 +25,5 @@ CMD ["gunicorn", \
     "--error-logfile", "-", \
     "web:app"]
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=200s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/').read()" || exit 1

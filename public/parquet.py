@@ -90,7 +90,9 @@ def count_test_results(con) -> int:
         """).fetchone()[0]
 
 
-def list_mnemonics(con, *, search: str = "", tag: str = "") -> list[dict[str, Any]]:
+def list_mnemonics(
+    con, *, search: str = "", tag: str = "", limit: int | None = None
+) -> list[dict[str, Any]]:
     where = []
     params: list[Any] = []
 
@@ -104,6 +106,11 @@ def list_mnemonics(con, *, search: str = "", tag: str = "") -> list[dict[str, An
 
     where_sql = f"WHERE {' AND '.join(where)}" if where else ""
 
+    limit_sql = ""
+    if limit is not None:
+        limit_sql = "LIMIT ?"
+        params.append(limit)
+
     cur = con.execute(
         f"""
         SELECT
@@ -115,6 +122,7 @@ def list_mnemonics(con, *, search: str = "", tag: str = "") -> list[dict[str, An
         FROM instructions
         {where_sql}
         ORDER BY name
+        {limit_sql}
         """,
         params,
     )
