@@ -33,9 +33,11 @@ def _parquet_path(filename: str) -> str:
 
 def open_db() -> duckdb.DuckDBPyConnection:
     """
-    Opens an in-memory DuckDB connection and creates views over the Parquet export.
+    Opens an in-memory DuckDB connection and loads the Parquet export into
+    DuckDB tables.
 
-    This does not copy the data into DuckDB. Queries scan the Parquet files.
+    The export is small enough to fit comfortably in RAM, so this avoids
+    repeated Parquet scans on each request.
     """
     con = duckdb.connect(database=":memory:", read_only=False)
 
@@ -43,9 +45,71 @@ def open_db() -> duckdb.DuckDBPyConnection:
     test_cases = _parquet_path("test_cases.parquet")
     test_results = _parquet_path("test_results.parquet")
 
-    con.read_parquet(instructions).create_view("instructions")
-    con.read_parquet(test_cases).create_view("test_cases")
-    con.read_parquet(test_results).create_view("test_results")
+    con.execute("PRAGMA threads=4")
+
+    con.read_parquet(instructions).create_view("instructions_raw")
+    con.read_parquet(test_cases).create_view("test_cases_raw")
+    con.read_parquet(test_results).create_view("test_results_raw")
+
+    con.execute("""
+        CREATE TABLE instructions AS
+        SELECT * FROM instructions_raw
+    """)
+
+    con.execute("""
+        CREATE TABLE test_cases AS
+        SELECT * FROM test_cases_raw
+    """)
+
+    con.execute("""
+        CREATE TABLE test_results AS
+        SELECT * FROM test_results_raw
+    """)
+
+    con.execute("""
+        CREATE TABLE instruction_stats AS
+        SELECT
+            tc.instruction_id,
+            count(*)::BIGINT AS test_case_count,
+            count(tr.test_case_id)::BIGINT AS state_count
+        FROM test_cases tc
+        LEFT JOIN test_results tr
+            ON tr.test_case_id = tc.test_case_id
+        GROUP BY tc.instruction_id
+    """)
+
+    con.execute("""
+        CREATE TABLE db_stats AS
+        SELECT
+            (SELECT count(*)::BIGINT FROM instructions) AS mnemonic_count,
+            (SELECT count(*)::BIGINT FROM test_cases) AS test_case_count,
+            (SELECT count(*)::BIGINT FROM test_results) AS state_count
+    """)
+
+    con.execute("""
+        CREATE INDEX idx_instructions_instruction_id
+        ON instructions(instruction_id)
+    """)
+
+    con.execute("""
+        CREATE INDEX idx_test_cases_instruction_id
+        ON test_cases(instruction_id)
+    """)
+
+    con.execute("""
+        CREATE INDEX idx_test_cases_test_case_id
+        ON test_cases(test_case_id)
+    """)
+
+    con.execute("""
+        CREATE INDEX idx_test_results_test_case_id
+        ON test_results(test_case_id)
+    """)
+
+    con.execute("""
+        CREATE INDEX idx_test_results_case_state
+        ON test_results(test_case_id, state_index)
+    """)
 
     return con
 
@@ -62,9 +126,9 @@ def _one(cur) -> dict[str, Any] | None:
 
 def count_test_results(con) -> int:
     return con.execute("""
-        SELECT count(*)::BIGINT
-        FROM test_results
-        """).fetchone()[0]
+        SELECT state_count
+        FROM db_stats
+    """).fetchone()[0]
 
 
 def list_mnemonics(
@@ -97,27 +161,11 @@ def list_mnemonics(
             i.url,
             i.tags,
             i.undefined_flags,
-            coalesce(tc.test_case_count, 0)::BIGINT AS test_case_count,
-            coalesce(sc.state_count, 0)::BIGINT AS state_count
+            coalesce(s.test_case_count, 0)::BIGINT AS test_case_count,
+            coalesce(s.state_count, 0)::BIGINT AS state_count
         FROM instructions i
-        LEFT JOIN (
-            SELECT
-                instruction_id,
-                count(*)::BIGINT AS test_case_count
-            FROM test_cases
-            GROUP BY instruction_id
-        ) tc
-            ON tc.instruction_id = i.instruction_id
-        LEFT JOIN (
-            SELECT
-                tc.instruction_id,
-                count(*)::BIGINT AS state_count
-            FROM test_cases tc
-            JOIN test_results tr
-                ON tr.test_case_id = tc.test_case_id
-            GROUP BY tc.instruction_id
-        ) sc
-            ON sc.instruction_id = i.instruction_id
+        LEFT JOIN instruction_stats s
+            ON s.instruction_id = i.instruction_id
         {where_sql}
         ORDER BY i.name
         {limit_sql}
@@ -210,11 +258,11 @@ def count_test_cases_for_mnemonic(con, instruction_id: int) -> int:
     ).fetchone()[0]
 
 
-def search_for_autocomplete(con, q: str, *, limit: int) -> list[dict[str, Any]]:
+def search_for_autocomplete(con, q: str, *, limit: int) -> dict[str, list[dict[str, Any]]]:
     if not q:
-        return []
+        return {"mnemonics": [], "test_cases": []}
 
-    cur = con.execute(
+    mnemonics = _rows(con.execute(
         """
         SELECT
             instruction_id AS id,
@@ -231,9 +279,31 @@ def search_for_autocomplete(con, q: str, *, limit: int) -> list[dict[str, Any]]:
         LIMIT ?
         """,
         [f"%{q}%", f"{q}%", limit],
-    )
+    ))
 
-    return _rows(cur)
+    test_cases = _rows(con.execute(
+        """
+        SELECT
+            test_case_id AS id,
+            test_case_id,
+            instruction
+        FROM test_cases
+        WHERE instruction ILIKE ?
+        ORDER BY
+            CASE
+                WHEN instruction ILIKE ? THEN 0
+                ELSE 1
+            END,
+            instruction
+        LIMIT ?
+        """,
+        [f"%{q}%", f"{q}%", limit],
+    ))
+
+    return {
+        "mnemonics": mnemonics,
+        "test_cases": test_cases,
+    }
 
 
 def get_test_case(con, tc_id: int) -> dict[str, Any] | None:
