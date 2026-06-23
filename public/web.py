@@ -1,8 +1,10 @@
+import secrets
 from pathlib import Path, PurePath
 
 from flask import (
     Flask,
     abort,
+    g,
     jsonify,
     render_template,
     request,
@@ -38,6 +40,16 @@ MAX_INDEX_RESULTS = 1_000
 _db = None
 
 
+@app.before_request
+def set_csp_nonce():
+    g.csp_nonce = secrets.token_urlsafe(16)
+
+
+@app.context_processor
+def inject_csp_nonce():
+    return {"csp_nonce": getattr(g, "csp_nonce", "")}
+
+
 def get_db():
     global _db
     if _db is None:
@@ -53,7 +65,7 @@ def add_security_headers(response):
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; "
-        "script-src 'self'; "
+        f"script-src 'self' 'nonce-{getattr(g, 'csp_nonce', '')}'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
         "object-src 'none'; "

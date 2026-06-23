@@ -138,8 +138,14 @@ def list_mnemonics(
     params: list[Any] = []
 
     if search:
-        where.append("i.name ILIKE ?")
-        params.append(f"%{search}%")
+        where.append(
+            "(i.name ILIKE ? OR EXISTS ("
+            "SELECT 1 FROM test_cases tc "
+            "WHERE tc.instruction_id = i.instruction_id "
+            "AND tc.instruction ILIKE ?"
+            "))"
+        )
+        params.extend([f"%{search}%", f"%{search}%"])
 
     if tag:
         where.append("list_contains(i.tags, ?)")
@@ -181,11 +187,17 @@ def count_mnemonics(con, *, search: str = "", tag: str = "") -> int:
     params: list[Any] = []
 
     if search:
-        where.append("name ILIKE ?")
-        params.append(f"%{search}%")
+        where.append(
+            "(i.name ILIKE ? OR EXISTS ("
+            "SELECT 1 FROM test_cases tc "
+            "WHERE tc.instruction_id = i.instruction_id "
+            "AND tc.instruction ILIKE ?"
+            "))"
+        )
+        params.extend([f"%{search}%", f"%{search}%"])
 
     if tag:
-        where.append("list_contains(tags, ?)")
+        where.append("list_contains(i.tags, ?)")
         params.append(tag)
 
     where_sql = f"WHERE {' AND '.join(where)}" if where else ""
@@ -193,7 +205,7 @@ def count_mnemonics(con, *, search: str = "", tag: str = "") -> int:
     return con.execute(
         f"""
         SELECT count(*)::BIGINT
-        FROM instructions
+        FROM instructions i
         {where_sql}
         """,
         params,
@@ -204,11 +216,13 @@ def get_mnemonic(con, instruction_id: int) -> dict[str, Any] | None:
     cur = con.execute(
         """
         SELECT
+            instruction_id AS id,
             instruction_id,
             name,
             url,
             tags,
-            undefined_flags
+            undefined_flags,
+            list_contains(tags, 'avx') AS is_avx
         FROM instructions
         WHERE instruction_id = ?
         """,
@@ -234,7 +248,8 @@ def list_test_cases_for_mnemonic(
             opcode,
             instruction_id,
             instruction_name,
-            initial_state_count
+            initial_state_count,
+            initial_state_count AS state_count
         FROM test_cases
         WHERE instruction_id = ?
         ORDER BY test_case_id

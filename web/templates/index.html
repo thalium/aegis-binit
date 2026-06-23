@@ -189,17 +189,19 @@
       {{ total | thousands }} mnemonics &middot; browse instructions below
     </p>
 
-    <div class="search-wrap">
+    <form class="search-wrap" method="get" action="/">
       <div class="search-box">
         <input
           type="text"
           id="search-input"
+          name="q"
           value="{{ search }}"
           placeholder="Search mnemonics or instructions&hellip;"
           autocomplete="off"
         />
         <div id="search-dropdown" class="dropdown" role="listbox"></div>
       </div>
+      {% if avx_only %}<input type="hidden" name="avx" value="1" />{% endif %}
       {% if avx_only %}
       <a
         href="/?{% if search %}q={{ search | urlencode }}&{% endif %}avx=0"
@@ -213,7 +215,7 @@
         >AVX only</a
       >
       {% endif %} {% if search %}<a href="/">Clear</a>{% endif %}
-    </div>
+    </form>
 
     <div class="stats">{{ results_count | thousands }} execution results</div>
 
@@ -240,7 +242,7 @@
     </p>
     {% endif %}
 
-    <script>
+    <script nonce="{{ csp_nonce | default('') }}">
       const input = document.getElementById("search-input");
       const dropdown = document.getElementById("search-dropdown");
       let debounce = null;

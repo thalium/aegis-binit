@@ -62,6 +62,7 @@ EXPORT_QUERIES = {
             tc.instruction_id,
             i.name AS instruction_name,
             tc.opcode,
+            tc.initial_states::text AS initial_states,
             tr.exception_kind,
             tr.final_state::text AS final_state
         FROM test_results tr
@@ -105,6 +106,41 @@ SCHEMAS = {
 }
 
 
+def _decode_json(value: Any) -> Any:
+    if value is None or isinstance(value, (dict, list)):
+        return value
+    if not isinstance(value, str):
+        return None
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError:
+        return None
+
+
+def _normalize_final_state(row: dict[str, Any]) -> Any:
+    final_state = _decode_json(row.get("final_state"))
+    initial_states = _decode_json(row.get("initial_states"))
+    state_index = row.get("state_index")
+
+    if not isinstance(final_state, dict):
+        return row.get("final_state")
+    if not isinstance(initial_states, list):
+        return row.get("final_state")
+    if not isinstance(state_index, int) or not 0 <= state_index < len(initial_states):
+        return row.get("final_state")
+
+    initial_state = initial_states[state_index]
+    if not isinstance(initial_state, dict):
+        return row.get("final_state")
+
+    allowed_keys = set(initial_state)
+    allowed_keys.add("flag")
+    normalized = {
+        key: value for key, value in final_state.items() if key in allowed_keys
+    }
+    return json.dumps(normalized, separators=(",", ":"))
+
+
 def rows_to_arrow_table(rows: list[dict[str, Any]], schema: pa.Schema) -> pa.Table:
     """
     Convert psycopg dict rows into a PyArrow table with a fixed public schema.
@@ -117,6 +153,8 @@ def rows_to_arrow_table(rows: list[dict[str, Any]], schema: pa.Schema) -> pa.Tab
     for row in rows:
         for field in schema:
             value = row.get(field.name)
+            if field.name == "final_state":
+                value = _normalize_final_state(row)
 
             # psycopg may return PostgreSQL arrays as lists already.
             # Ensure nullable list columns are normalized to [] where appropriate.
