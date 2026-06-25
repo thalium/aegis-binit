@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>binit &mdash; about</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: sans-serif;
+        line-height: 1.55;
+        max-width: 1000px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #111;
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        margin: 2rem 0 0.5rem;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 0.25rem;
+      }
+      .subtitle {
+        color: #666;
+        margin: 0 0 1rem;
+      }
+      nav.top {
+        margin-bottom: 1.5rem;
+        font-size: 0.95rem;
+        display: flex;
+        gap: 1.25rem;
+        flex-wrap: wrap;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 0.75rem;
+      }
+      nav.top a {
+        color: #2563eb;
+        text-decoration: none;
+      }
+      nav.top a:hover {
+        text-decoration: underline;
+      }
+      a {
+        color: #2563eb;
+      }
+      code {
+        font-family: monospace;
+        background: #f4f4f5;
+        padding: 0.1rem 0.3rem;
+        border-radius: 3px;
+        font-size: 0.9em;
+      }
+      pre {
+        background: #1e1e2e;
+        color: #e4e4e7;
+        padding: 1rem;
+        border-radius: 6px;
+        overflow-x: auto;
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        color: inherit;
+        font-size: inherit;
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      li {
+        margin: 0.25rem 0;
+      }
+      .note {
+        color: #666;
+        font-size: 0.9rem;
+      }
+      table.schema {
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        margin: 0.5rem 0;
+      }
+      table.schema th,
+      table.schema td {
+        border: 1px solid #ddd;
+        padding: 0.35rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      table.schema th {
+        background: #f8f8f8;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="top">
+      <a href="/about">Home</a>
+      <a href="/">Explore data</a>
+      <a href="/data/">Download data</a>
+      <a href="/paper.pdf">Paper</a>
+    </nav>
+
+    <h1>binit</h1>
+    <p class="subtitle">
+      Ground-truth semantics for x86-64 instructions, measured on real hardware.
+    </p>
+
+    <h2>What is this?</h2>
+    <p>
+      <strong>binit</strong> is a dataset of concrete execution traces for
+      individual x86-64 instructions. For each instruction we pick a set of
+      <em>initial</em> CPU states (general-purpose registers, status flags, and
+      an optional memory operand), execute the single instruction on a
+      ground-truth backend, and record the resulting <em>final</em> state.
+    </p>
+    <p>
+      The result is a large table of
+      <code>(opcode, initial state) &rarr; (final state)</code> facts that
+      describe how real hardware actually behaves &mdash; including the messy
+      corners of the flags and undefined-behavior edges. It is meant to be used
+      as an oracle: a way to test emulators, lifters, decompilers, and other
+      binary-analysis tools against reality instead of against the manual.
+    </p>
+
+    <h2>The paper</h2>
+    <p>
+      The methodology, coverage, and findings are described in the paper:
+      <a href="/paper.pdf">binit (PDF)</a>.
+    </p>
+
+    <h2>Browsing &amp; downloading the data</h2>
+    <ul>
+      <li>
+        <a href="/">Browse</a> the instructions, sub-cases, and per-state
+        results interactively.
+      </li>
+      <li>
+        Download the full dataset as Parquet from
+        <a href="/data/">/data/</a> &mdash; see
+        <a href="/data/manifest.json">manifest.json</a> for the file list and
+        row counts.
+      </li>
+    </ul>
+    <p>The export is three Parquet files:</p>
+    <table class="schema">
+      <tr>
+        <th>File</th>
+        <th>One row per&hellip;</th>
+        <th>Key columns</th>
+      </tr>
+      <tr>
+        <td><code>instructions.parquet</code></td>
+        <td>mnemonic</td>
+        <td>
+          <code>instruction_id</code>, <code>undefined_flags</code>,
+          <code>tags</code>
+        </td>
+      </tr>
+      <tr>
+        <td><code>test_cases.parquet</code></td>
+        <td>opcode (encoded instruction)</td>
+        <td>
+          <code>test_case_id</code>, <code>opcode</code>,
+          <code>initial_states</code>
+        </td>
+      </tr>
+      <tr>
+        <td><code>test_results.parquet</code></td>
+        <td>initial state</td>
+        <td>
+          <code>test_case_id</code>, <code>state_index</code>,
+          <code>final_state</code>, <code>exception_kind</code>
+        </td>
+      </tr>
+    </table>
+    <p class="note">
+      A state is a small JSON object of 64-bit values keyed by register name
+      (<code>rax</code>, <code>rbx</code>, &hellip;), the packed
+      <code>flag</code> register, and an optional <code>mem0_value</code> memory
+      operand. <code>state_index</code> in a result points at the matching entry
+      in the test case's <code>initial_states</code> list.
+    </p>
+
+    <h2>Plugging in a lifter (Unicorn example)</h2>
+    <p>
+      To validate a tool, replay each <em>initial state</em> through it and
+      compare its <em>final state</em> against ours. The contract is:
+    </p>
+    <ul>
+      <li>
+        Load the initial registers / flags (and <code>mem0</code>, if present).
+      </li>
+      <li>Single-step the one instruction in <code>opcode</code>.</li>
+      <li>
+        Compare the resulting registers and flags &mdash; ignoring the flags
+        listed in the instruction's <code>undefined_flags</code>, since the
+        hardware leaves those unspecified.
+      </li>
+    </ul>
+    <p>
+      Here is a minimal, self-contained runner using
+      <a href="https://www.unicorn-engine.org/" target="_blank" rel="noopener"
+        >Unicorn</a
+      >. It has
+      <a href="https://peps.python.org/pep-0723/" target="_blank" rel="noopener"
+        >inline dependencies</a
+      >, so <code>uv run unicorn_check.py</code> just works:
+    </p>
+    <pre><code># /// script
+# dependencies = ["duckdb&gt;=1.5", "unicorn==2.1.4"]
+# ///
+import json, tempfile, urllib.request
+from pathlib import Path
+
+import duckdb
+import unicorn
+import unicorn.x86_const as x86
+
+BASE_URL = "https://binit.wazab.in"
+MASK64 = (1 &lt;&lt; 64) - 1
+ENTRY = 0x666666660000          # where we place the instruction
+PAGE = 0x1000
+REGS = ("rax", "rbx", "rcx", "rdx", "r8", "r9", "rbp", "rsp")
+REG_IDS = {n: getattr(x86, f"UC_X86_REG_{n.upper()}") for n in REGS}
+FLAG_BITS = {"CF": 0, "PF": 2, "AF": 4, "ZF": 6, "SF": 7, "OF": 11}
+
+
+class Runner:
+    """One reused emulator: building a fresh Uc per state is the slow part."""
+
+    def __init__(self):
+        self.emu = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
+        self.emu.mem_map(ENTRY, PAGE)
+        self.loaded = None
+
+    def run(self, opcode_hex, initial):
+        code = bytes.fromhex(opcode_hex.strip())
+        start = ENTRY + PAGE - len(code)
+        if self.loaded != (start, code):       # rewrite code only when it changes
+            self.emu.mem_write(start, code)
+            self.loaded = (start, code)
+        for name, reg_id in REG_IDS.items():    # set every reg, so no state leaks
+            self.emu.reg_write(reg_id, initial.get(name, 0) &amp; MASK64)
+        self.emu.reg_write(x86.UC_X86_REG_RFLAGS, initial.get("flag", 0) &amp; MASK64)
+        self.emu.reg_write(x86.UC_X86_REG_RIP, start)
+        self.emu.emu_start(start, start + len(code), count=1)
+        out = {n: self.emu.reg_read(r) &amp; MASK64 for n, r in REG_IDS.items()}
+        out["flag"] = self.emu.reg_read(x86.UC_X86_REG_RFLAGS) &amp; MASK64
+        return out
+
+
+def flag_mask(undefined):
+    mask = 0
+    for name, bit in FLAG_BITS.items():
+        if name not in undefined:
+            mask |= 1 &lt;&lt; bit
+    return mask
+
+
+# Download the export and expose it as in-memory SQL views.
+tmp = Path(tempfile.mkdtemp())
+for f in ("instructions.parquet", "test_cases.parquet", "test_results.parquet"):
+    urllib.request.urlretrieve(f"{BASE_URL}/data/{f}", tmp / f)
+con = duckdb.connect(":memory:")
+for t in ("instructions", "test_cases", "test_results"):
+    con.read_parquet(str(tmp / f"{t}.parquet")).create_view(t)
+
+rows = con.execute(
+    """
+    SELECT i.instruction_id, tc.opcode, tc.instruction, tc.initial_states,
+           r.state_index, r.final_state, r.exception_kind, i.undefined_flags
+    FROM test_results r
+    JOIN test_cases tc ON tc.test_case_id = r.test_case_id
+    JOIN instructions i ON i.instruction_id = tc.instruction_id
+    WHERE NOT list_contains(i.tags, 'avx')   -- this example ignores SIMD memory operands
+    ORDER BY i.instruction_id                -- group states by mnemonic
+    LIMIT 5000
+    """
+).fetchall()
+
+runner = Runner()
+failed = set()                                # mnemonics already known to be wrong
+processed = mismatches = 0
+for insn_id, opcode, insn, initial_states, idx, final_state, exc, undefined in rows:
+    if insn_id in failed:
+        continue                              # skip the rest of a broken mnemonic
+    if exc or final_state is None:
+        continue                              # skip faulting cases for brevity
+    initial = {k: int(v) for k, v in json.loads(initial_states)[idx].items()}
+    if "mem0_value" in initial:
+        continue                              # memory operands omitted here; see full script
+    expected = {k: int(v) for k, v in json.loads(final_state).items()}
+    actual = runner.run(opcode, initial)
+    processed += 1
+
+    mask = flag_mask(set(undefined or []))
+    for name, want in expected.items():
+        if name not in actual:
+            continue
+        got = actual[name]
+        if name == "flag":
+            want, got = want &amp; mask, got &amp; mask
+        if (want &amp; MASK64) != (got &amp; MASK64):
+            mismatches += 1
+            failed.add(insn_id)               # stop testing this mnemonic
+            print(f"mismatch {insn}: {name} expected {want:#x} got {got:#x}")
+            break
+
+print(f"processed={processed} mismatches={mismatches}")
+</code></pre>
+    <p class="note">
+      This trimmed version skips memory-operand and exception cases to stay
+      readable. The full runner that handles those is available here:
+      <a href="/examples/test_unicorn_public_parquet.py"
+        >test_unicorn_public_parquet.py</a
+      >.
+    </p>
+    <p class="note">
+      Both the snippet above and the full script are released into the public
+      domain under the
+      <a href="https://unlicense.org/" target="_blank" rel="noopener"
+        >Unlicense</a
+      >
+      &mdash; copy, modify, and reuse them freely, with or without attribution.
+    </p>
+
+    <hr style="margin: 2rem 0; border: none; border-top: 1px solid #eee" />
+    <p class="note">
+      <a href="/">Browse the database &rarr;</a>
+    </p>
+  </body>
+</html>

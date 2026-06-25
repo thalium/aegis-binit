@@ -6,6 +6,13 @@
 #   "unicorn==2.1.4",
 # ]
 # ///
+
+# SPDX-License-Identifier: Unlicense
+#
+# This example is released into the public domain under the Unlicense
+# (https://unlicense.org/). You may copy, modify, and use it for any purpose,
+# with or without attribution.
+
 from __future__ import annotations
 
 import argparse
@@ -21,7 +28,7 @@ import unicorn
 import unicorn.x86_const as x86_const
 
 
-DEFAULT_BASE_URL = "https://binit.rennes.centralesupelec.fr"
+DEFAULT_BASE_URL = "https://binit.wazab.in"
 FILES = ("instructions.parquet", "test_cases.parquet", "test_results.parquet")
 MASK64 = (1 << 64) - 1
 ENTRY_ADDR = 0x666666660000
@@ -34,6 +41,10 @@ CONTROL_FLOW_TARGET_PAGE_ADDR = CONTROL_FLOW_TARGET_ADDR & ~(PAGE_SIZE - 1)
 SCALAR_REGISTER_KEYS = ("rax", "rbx", "rcx", "rdx", "r8", "r9", "rbp", "rsp")
 STATE_KEYS = (*SCALAR_REGISTER_KEYS, "flag", "mem0_value")
 STATUS_FLAG_BITS = {"CF": 0, "PF": 2, "AF": 4, "ZF": 6, "SF": 7, "OF": 11}
+SCALAR_REG_IDS = {
+    name: getattr(x86_const, f"UC_X86_REG_{name.upper()}")
+    for name in SCALAR_REGISTER_KEYS
+}
 
 
 @dataclass
@@ -59,53 +70,77 @@ class ExecutionResult:
     backend_error: str | None = None
 
 
-def run_unicorn(row: ExpectationRow) -> ExecutionResult:
-    try:
-        insn_bytes = bytes.fromhex(row.opcode.strip())
-    except ValueError as exc:
-        return ExecutionResult("backend_error", None, backend_error=str(exc))
+class UnicornRunner:
+    """Replays states on a single, reused emulator.
 
-    try:
+    Constructing a fresh ``unicorn.Uc`` and re-mapping memory for every state is
+    by far the dominant cost (engine setup is in the millisecond range, versus
+    microseconds to actually execute one instruction). We map the fixed pages
+    once and, per state, only rewrite the registers, flags, and the (rare)
+    memory operand. The instruction bytes are rewritten only when the opcode
+    changes, which both avoids needless work and keeps Unicorn's translation
+    cache warm across the many states that share a single test case.
+
+    Reuse is safe because the dataset only touches the scalar registers, flags,
+    and ``mem0`` (see ``STATE_KEYS``): every run rewrites all of those, so no
+    state leaks between runs. Registers outside that set are never written by
+    these instructions, so they stay zero as on a fresh engine.
+    """
+
+    def __init__(self) -> None:
         emu = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
-        emu.mem_map(ENTRY_ADDR, PAGE_SIZE)
-        emu.mem_write(ENTRY_ADDR + PAGE_SIZE - len(insn_bytes), insn_bytes)
+        for page in {ENTRY_ADDR, CONTROL_FLOW_TARGET_PAGE_ADDR, MEM0_PAGE_ADDR}:
+            emu.mem_map(page, PAGE_SIZE)
+        emu.mem_write(CONTROL_FLOW_TARGET_PAGE_ADDR, b"\x90" * PAGE_SIZE)
+        self.emu = emu
+        self._loaded: tuple[int, bytes] | None = None
 
-        if CONTROL_FLOW_TARGET_PAGE_ADDR != ENTRY_ADDR:
-            emu.mem_map(CONTROL_FLOW_TARGET_PAGE_ADDR, PAGE_SIZE)
-            emu.mem_write(CONTROL_FLOW_TARGET_PAGE_ADDR, b"\x90" * PAGE_SIZE)
+    def run(self, row: ExpectationRow) -> ExecutionResult:
+        try:
+            insn_bytes = bytes.fromhex(row.opcode.strip())
+        except ValueError as exc:
+            return ExecutionResult("backend_error", None, backend_error=str(exc))
 
-        if uses_mem0(row):
-            emu.mem_map(MEM0_PAGE_ADDR, PAGE_SIZE)
-            emu.mem_write(
-                MEM0_ADDR,
-                int_to_mem0(row.initial_state.get("mem0_value", 0)),
-            )
-
-        for name in SCALAR_REGISTER_KEYS:
-            if name in row.initial_state:
-                emu.reg_write(register_id(name), row.initial_state[name] & MASK64)
-        emu.reg_write(
-            x86_const.UC_X86_REG_RFLAGS,
-            row.initial_state.get("flag", 0) & MASK64,
-        )
-
+        emu = self.emu
         start = ENTRY_ADDR + PAGE_SIZE - len(insn_bytes)
-        emu.reg_write(x86_const.UC_X86_REG_RIP, start)
-        emu.emu_start(start, start + len(insn_bytes), count=1)
 
-        final_state = {
-            name: emu.reg_read(register_id(name)) & MASK64
-            for name in SCALAR_REGISTER_KEYS
-        }
-        final_state["flag"] = emu.reg_read(x86_const.UC_X86_REG_RFLAGS) & MASK64
-        if uses_mem0(row):
-            final_state["mem0_value"] = mem0_to_int(
-                emu.mem_read(MEM0_ADDR, MEM0_SIZE)
+        # Only touch code memory when the instruction changes; rewriting it
+        # would invalidate Unicorn's translation cache for the block.
+        if self._loaded != (start, insn_bytes):
+            emu.mem_write(start, insn_bytes)
+            self._loaded = (start, insn_bytes)
+
+        try:
+            for name, reg_id in SCALAR_REG_IDS.items():
+                emu.reg_write(reg_id, row.initial_state.get(name, 0) & MASK64)
+            emu.reg_write(
+                x86_const.UC_X86_REG_RFLAGS,
+                row.initial_state.get("flag", 0) & MASK64,
             )
+            if uses_mem0(row):
+                emu.mem_write(
+                    MEM0_ADDR,
+                    int_to_mem0(row.initial_state.get("mem0_value", 0)),
+                )
 
-        return ExecutionResult("normal", final_state)
-    except unicorn.UcError as exc:
-        return ExecutionResult("exception", None, exception_detail=type(exc).__name__)
+            emu.reg_write(x86_const.UC_X86_REG_RIP, start)
+            emu.emu_start(start, start + len(insn_bytes), count=1)
+
+            final_state = {
+                name: emu.reg_read(reg_id) & MASK64
+                for name, reg_id in SCALAR_REG_IDS.items()
+            }
+            final_state["flag"] = emu.reg_read(x86_const.UC_X86_REG_RFLAGS) & MASK64
+            if uses_mem0(row):
+                final_state["mem0_value"] = mem0_to_int(
+                    emu.mem_read(MEM0_ADDR, MEM0_SIZE)
+                )
+
+            return ExecutionResult("normal", final_state)
+        except unicorn.UcError as exc:
+            return ExecutionResult(
+                "exception", None, exception_detail=type(exc).__name__
+            )
 
 
 def compare(row: ExpectationRow, actual: ExecutionResult) -> dict[str, object]:
@@ -175,10 +210,6 @@ def int_to_mem0(value: int) -> bytes:
 
 def mem0_to_int(value) -> int:
     return int.from_bytes(bytes(value[:MEM0_SIZE]), byteorder="little", signed=False)
-
-
-def register_id(name: str) -> int:
-    return getattr(x86_const, f"UC_X86_REG_{name.upper()}")
 
 
 def status_flags(value: int, ignored_flags: set[str]) -> int:
@@ -299,22 +330,31 @@ def main() -> int:
         download_data(args.base_url, data_dir)
         con = open_parquet_db(data_dir)
 
+        runner = UnicornRunner()
+        # Once a mnemonic mismatches, the rest of its states almost always do
+        # too, so we record the first failure and skip the mnemonic afterwards.
+        failed_instructions: set[int] = set()
         rows = iter_rows(con, args.limit, chunk_size=args.chunk_size)
         for row in tqdm(rows, total=args.limit, unit="state", dynamic_ncols=True):
+            if row.instruction_id in failed_instructions:
+                continue
             processed += 1
             error = validate_row(row)
-            actual = run_unicorn(row) if error is None else None
+            actual = runner.run(row) if error is None else None
             if actual is None:
                 tqdm.write(
                     f"contract error: {row.test_case_id}:{row.state_index}: {error}"
                 )
                 mismatches += 1
+                failed_instructions.add(row.instruction_id)
                 continue
             if actual.outcome_class == "backend_error":
                 backend_errors += 1
+                failed_instructions.add(row.instruction_id)
             diff = compare(row, actual)
             if diff:
                 mismatches += 1
+                failed_instructions.add(row.instruction_id)
                 tqdm.write(
                     f"mismatch {row.test_case_id}:{row.state_index} "
                     f"{row.instruction}: {diff}"

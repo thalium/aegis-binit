@@ -7,3 +7,6 @@ scp binit-public.tar.gz user@vm:/tmp/
 ```
 gunzip -c /tmp/binit-public.tar.gz | docker load
 ```
+
+docker build -f public/Dockerfile -t garfield1002/binit:v0.1 .
+docker push  garfield1002/binit:v0.1

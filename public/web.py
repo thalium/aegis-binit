@@ -107,6 +107,33 @@ def thousands(value):
         return "0"
 
 
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/examples/test_unicorn_public_parquet.py")
+def example_script():
+    return send_from_directory(
+        Path(__file__).parent / "examples",
+        "test_unicorn_public_parquet.py",
+        mimetype="text/plain",
+        as_attachment=False,
+        max_age=3600,
+    )
+
+
+@app.route("/paper.pdf")
+def paper():
+    return send_from_directory(
+        Path(__file__).parent,
+        "paper.pdf",
+        mimetype="application/pdf",
+        as_attachment=False,
+        max_age=3600,
+    )
+
+
 @app.route("/")
 def index():
     con = get_db()

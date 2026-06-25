@@ -1,6 +1,14 @@
 from pathlib import Path
 
-from flask import Flask, abort, g, jsonify, render_template, request
+from flask import (
+    Flask,
+    abort,
+    g,
+    jsonify,
+    render_template,
+    request,
+    send_from_directory,
+)
 from db import (
     open_db,
     count_test_results,
@@ -56,6 +64,20 @@ def hex64(value):
 @app.template_filter("thousands")
 def thousands(value):
     return f"{value:,}"
+
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/examples/test_unicorn_public_parquet.py")
+def example_script():
+    return send_from_directory(
+        Path(__file__).parent.parent / "examples",
+        "test_unicorn_public_parquet.py",
+        mimetype="text/plain",
+    )
 
 
 @app.route("/")

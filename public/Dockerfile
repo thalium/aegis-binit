@@ -9,6 +9,12 @@ RUN pip install --no-cache-dir -r requirements.txt \
 # Copy the python files
 COPY public/*.py ./
 
+# Copy the paper
+COPY public/paper.pdf ./
+
+# Copy the full example lifter script (served for download)
+COPY examples/test_unicorn_public_parquet.py ./examples/
+
 # Copy the export
 COPY export/latest ./export/latest
 
@@ -16,6 +22,8 @@ COPY export/latest ./export/latest
 COPY web/templates/ ./templates/
 
 USER appuser
+
+EXPOSE 5000
 
 CMD ["gunicorn", \
     "--bind", "0.0.0.0:5000", \

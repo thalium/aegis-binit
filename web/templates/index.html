@@ -102,22 +102,22 @@
         font-size: 0.9rem;
       }
 
-      /* filters */
-      .btn-toggle {
-        padding: 0.3rem 0.7rem;
-        font-size: 0.9rem;
-        border-radius: 4px;
-        cursor: pointer;
-        border: 1px solid #2563eb;
+      /* nav */
+      nav.top {
+        margin-bottom: 1.5rem;
+        font-size: 0.95rem;
+        display: flex;
+        gap: 1.25rem;
+        flex-wrap: wrap;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 0.75rem;
+      }
+      nav.top a {
+        color: #2563eb;
         text-decoration: none;
       }
-      .btn-toggle.active {
-        background: #2563eb;
-        color: #fff;
-      }
-      .btn-toggle:not(.active) {
-        background: #fff;
-        color: #2563eb;
+      nav.top a:hover {
+        text-decoration: underline;
       }
 
       /* stats bar */
@@ -184,6 +184,13 @@
     </style>
   </head>
   <body>
+    <nav class="top">
+      <a href="/about">Home</a>
+      <a href="/">Explore data</a>
+      <a href="/data/">Download data</a>
+      <a href="/paper.pdf">Paper</a>
+    </nav>
+
     <h1>binit db</h1>
     <p class="subtitle">
       {{ total | thousands }} mnemonics &middot; browse instructions below
@@ -201,20 +208,7 @@
         />
         <div id="search-dropdown" class="dropdown" role="listbox"></div>
       </div>
-      {% if avx_only %}<input type="hidden" name="avx" value="1" />{% endif %}
-      {% if avx_only %}
-      <a
-        href="/?{% if search %}q={{ search | urlencode }}&{% endif %}avx=0"
-        class="btn-toggle active"
-        >AVX only</a
-      >
-      {% else %}
-      <a
-        href="/?{% if search %}q={{ search | urlencode }}&{% endif %}avx=1"
-        class="btn-toggle"
-        >AVX only</a
-      >
-      {% endif %} {% if search %}<a href="/">Clear</a>{% endif %}
+      {% if search %}<a href="/">Clear</a>{% endif %}
     </form>
 
     <div class="stats">{{ results_count | thousands }} execution results</div>
