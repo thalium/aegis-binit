@@ -171,6 +171,13 @@ def rows_to_arrow_table(rows: list[dict[str, Any]], schema: pa.Schema) -> pa.Tab
     return pa.Table.from_arrays(arrays, schema=schema)
 
 
+# Rows are streamed through a server-side cursor and written in batches. The
+# results table holds millions of rows whose states are JSON text, so
+# materializing the whole result set exhausts memory before anything is
+# written.
+BATCH_ROWS = 50_000
+
+
 def export_query(
     conn: psycopg.Connection,
     name: str,
@@ -179,23 +186,49 @@ def export_query(
     compression: str,
 ) -> int:
     schema = SCHEMAS[name]
+    total = 0
+    writer = None
 
-    with conn.cursor(row_factory=dict_row) as cur:
+    # A named cursor keeps the result set on the server and fetches it in
+    # itersize chunks.
+    with conn.cursor(name=f"export_{name}", row_factory=dict_row) as cur:
+        cur.itersize = BATCH_ROWS
         cur.execute(query)
-        rows = cur.fetchall()
 
-    table = rows_to_arrow_table(rows, schema)
+        try:
+            while True:
+                rows = cur.fetchmany(BATCH_ROWS)
+                if not rows:
+                    break
 
-    pq.write_table(
-        table,
-        output_path,
-        compression=compression,
-        version="2.6",
-        use_dictionary=True,
-        write_statistics=True,
-    )
+                table = rows_to_arrow_table(rows, schema)
+                if writer is None:
+                    writer = pq.ParquetWriter(
+                        output_path,
+                        schema,
+                        compression=compression,
+                        version="2.6",
+                        use_dictionary=True,
+                        write_statistics=True,
+                    )
+                writer.write_table(table)
+                total += table.num_rows
+        finally:
+            if writer is not None:
+                writer.close()
 
-    return table.num_rows
+    # An empty result still needs a readable file with the published schema.
+    if writer is None:
+        pq.write_table(
+            pa.Table.from_arrays(
+                [pa.array([], type=field.type) for field in schema], schema=schema
+            ),
+            output_path,
+            compression=compression,
+            version="2.6",
+        )
+
+    return total
 
 
 def write_manifest(
