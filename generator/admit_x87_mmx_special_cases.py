@@ -22,6 +22,17 @@ def cases() -> list[Case]:
     # canonical physical R-file inputs.  FLD constants deliberately push into
     # occupied slots, exercising masked stack-overflow behavior on hardware.
     return [
+        Case("FSQRT", "d9fa", X87_URL, states(c1=True)),
+        Case("FXTRACT", "d9f4", X87_URL, states(c1=True)),
+        Case("FSCALE", "d9fd", X87_URL, states(c1=True)),
+        Case("FPREM", "d9f8", X87_URL, states(c1=True)),
+        Case("FPREM1", "d9f5", X87_URL, states(c1=True)),
+        Case("PADDSB MM0, MM1",  "0fec c1".replace(" ", ""), MMX_URL, states()),
+        Case("PSUBUSW MM0, MM1", "0fd9c1", MMX_URL, states()),
+        Case("PMULLW MM0, MM1", "0fd5c1", MMX_URL, states()),
+        Case("PSLLW MM0, 1", "0f71f001", MMX_URL, states()),
+        Case("PACKSSWB MM0, MM1", "0f63c1", MMX_URL, states()),
+        Case("PUNPCKHBW MM0, MM1", "0f68c1", MMX_URL, states()),
         Case("POR MM0, MM1", "0febc1", MMX_URL, states()),
         Case("PSUBW MM0, MM1", "0ff9c1", MMX_URL, states()),
         Case("PCMPEQB MM0, MM1", "0f74c1", MMX_URL, states()),

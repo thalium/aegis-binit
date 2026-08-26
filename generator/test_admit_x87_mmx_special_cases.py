@@ -3,7 +3,7 @@ from generator.admit_x87_mmx_special_cases import cases
 
 def test_mmx_x87_special_batch_is_physical_and_bounded() -> None:
     items = cases()
-    assert len(items) == 9
+    assert len(items) == 20
     assert all(len(case.states) == 4 for case in items)
     assert {case.instruction for case in items} >= {
         "POR MM0, MM1", "PSUBW MM0, MM1", "PCMPEQB MM0, MM1",
