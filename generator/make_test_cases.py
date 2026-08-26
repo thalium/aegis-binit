@@ -17,7 +17,11 @@ MASK64 = (1 << 64) - 1
 FIRE_START_ADDRESS = 0x_6666_6666_1000
 
 TEST_MEMORY_ADDRESS = 0x_6666_6601_0100
-TEST_RBP = 0x_6666_6601_0200
+# String instructions need distinct source and destination locations. Keep both
+# words in the already-mapped test page used by Aegis.
+TEST_STRING_SOURCE_ADDRESS = TEST_MEMORY_ADDRESS
+TEST_STRING_DEST_ADDRESS = 0x_6666_6601_0200
+TEST_RBP = 0x_6666_6601_0300
 
 TEST_REL_ADDRESS = 0x_6666_6666_1042
 CONTROL_FLOW_TARGET_VALUES = (TEST_REL_ADDRESS,)
@@ -125,6 +129,10 @@ FLAG_VALUES = [
     0x0800,
     0x08D5,
 ]
+# Forward and reverse direction cases for implicit string addresses. Use a
+# compact value domain because two independently-addressed memory words vary.
+STRING_FLAG_VALUES = (0x0000, 0x0400)
+STRING_MEMORY_VALUES = (0x00, 0x01, MASK64)
 
 GENERIC_REGISTERS = {
     8: ("al", "bl", "cl", "dl"),
@@ -140,6 +148,16 @@ FIXED_REGISTER_BITS = {
     "rax": 64,
     "cl": 8,
     "dx": 16,
+}
+
+# Keystone does not assemble these zero-operand string mnemonics consistently
+# in 64-bit mode. Their compact architectural encodings are unambiguous.
+STRING_OPCODES = {
+    "CMPSB": "a6", "CMPSW": "66a7", "CMPSD": "a7", "CMPSQ": "48a7",
+    "LODSB": "ac", "LODSW": "66ad", "LODSD": "ad", "LODSQ": "48ad",
+    "MOVSB": "a4", "MOVSW": "66a5", "MOVSD": "a5", "MOVSQ": "48a5",
+    "SCASB": "ae", "SCASW": "66af", "SCASD": "af", "SCASQ": "48af",
+    "STOSB": "aa", "STOSW": "66ab", "STOSD": "ab", "STOSQ": "48ab",
 }
 
 PTR_PREFIX = {
@@ -173,6 +191,8 @@ class ConcreteInstructionCase:
 
 
 def _assemble_opcode_hex(assembler: Any, mnemonic: str, operands: list[str]) -> str:
+    if not operands and mnemonic.upper() in STRING_OPCODES:
+        return STRING_OPCODES[mnemonic.upper()]
     asm = _format_instruction(mnemonic, operands)
     encoding, _ = assembler.asm(asm, addr=FIRE_START_ADDRESS)
     if encoding is None:
@@ -486,6 +506,7 @@ def _implicit_state_fields(
     implicit_writes: list[str],
     *,
     stack_memory: bool,
+    string_memory: bool,
     state_values: tuple[int, ...],
     flag_values: tuple[int, ...],
 ) -> tuple[StateField, ...]:
@@ -494,6 +515,9 @@ def _implicit_state_fields(
         field_name = _canonical_implicit_state_field(name)
         if field_name == "flag":
             fields[field_name] = StateField(field_name, flag_values)
+        elif string_memory and field_name in {"rsi", "rdi"}:
+            # String pointers are fixed to the two independently seeded words.
+            continue
         elif stack_memory and field_name == "rsp":
             continue
         elif field_name == "rbp":
@@ -501,6 +525,18 @@ def _implicit_state_fields(
         else:
             fields[field_name] = StateField(field_name, state_values)
     return tuple(fields.values())
+
+
+def _string_memory_fields(op: str) -> tuple[str, ...]:
+    """Returns the seeded words accessed by a non-REP x86 string operation."""
+    mnemonic = op.upper()
+    if mnemonic.startswith(("CMPS", "MOVS")):
+        return ("mem0_value", "mem1_value")
+    if mnemonic.startswith(("LODS", "OUTS")):
+        return ("mem0_value",)
+    if mnemonic.startswith(("SCAS", "STOS", "INS")):
+        return ("mem1_value",)
+    return ()
 
 
 def _implicit_fixed_state(
@@ -511,6 +547,11 @@ def _implicit_fixed_state(
     fixed_state: dict[str, int] = {}
     if op.upper() == "XLATB":
         fixed_state["rbx"] = TEST_MEMORY_ADDRESS
+    string_memory_fields = _string_memory_fields(op)
+    if "mem0_value" in string_memory_fields:
+        fixed_state["rsi"] = TEST_STRING_SOURCE_ADDRESS
+    if "mem1_value" in string_memory_fields:
+        fixed_state["rdi"] = TEST_STRING_DEST_ADDRESS
     for name in [*implicit_reads, *implicit_writes]:
         if _canonical_implicit_state_field(name) == "rbp":
             fixed_state["rbp"] = TEST_RBP
@@ -618,12 +659,14 @@ def _build_concrete_cases(
         print(f"Too many memory operands, for {op} {operand_tokens}")
         return []
 
+    string_memory_fields = _string_memory_fields(op)
     implicit_fields = _implicit_state_fields(
         implicit_reads or (),
         implicit_writes or (),
         stack_memory=stack_memory,
+        string_memory=bool(string_memory_fields),
         state_values=state_values,
-        flag_values=tuple(FLAG_VALUES),
+        flag_values=STRING_FLAG_VALUES if string_memory_fields else tuple(FLAG_VALUES),
     )
 
     seen_operands: set[tuple[str, ...]] = set()
@@ -664,6 +707,11 @@ def _build_concrete_cases(
                 continue
             _merge_state_field(field_map, field)
 
+        for memory_field in string_memory_fields:
+            _merge_state_field(
+                field_map, StateField(memory_field, STRING_MEMORY_VALUES)
+            )
+
         concrete_cases.append(
             ConcreteInstructionCase(
                 operands=operands,
@@ -699,9 +747,11 @@ def _state_count_for_case(case: ConcreteInstructionCase) -> int:
 
 
 def _has_unsupported_implicit_memory_access(
-    implicit_reads: list[str], implicit_writes: list[str]
+    op: str, implicit_reads: list[str], implicit_writes: list[str]
 ) -> bool:
-    return any(name in {"rsi", "rdi"} for name in [*implicit_reads, *implicit_writes])
+    # Port-string instructions require I/O-port state, which is deliberately
+    # separate from the ordinary two-word memory model used by MOVS/CMPS/etc.
+    return op.upper().startswith(("INS", "OUTS"))
 
 
 def main() -> int:
@@ -744,7 +794,7 @@ def main() -> int:
     for instruction_name in sorted(db.instructions):
         spec = db.instructions[instruction_name]
         if _has_unsupported_implicit_memory_access(
-            spec.implicit_reads, spec.implicit_writes
+            instruction_name, spec.implicit_reads, spec.implicit_writes
         ):
             continue
         for operands in spec.args:
@@ -776,7 +826,7 @@ def main() -> int:
             spec = db.instructions[instruction_name]
 
             if _has_unsupported_implicit_memory_access(
-                spec.implicit_reads, spec.implicit_writes
+                instruction_name, spec.implicit_reads, spec.implicit_writes
             ):
                 continue
 
