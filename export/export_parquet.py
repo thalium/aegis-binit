@@ -62,7 +62,6 @@ EXPORT_QUERIES = {
             tc.instruction_id,
             i.name AS instruction_name,
             tc.opcode,
-            tc.initial_states::text AS initial_states,
             tr.exception_kind,
             tr.final_state::text AS final_state
         FROM test_results tr
@@ -106,6 +105,44 @@ SCHEMAS = {
 }
 
 
+# test_case_id -> per-state-index sets of the keys that state may keep.
+AllowedKeys = dict[int, list[frozenset[str]]]
+
+
+def build_allowed_keys(conn: psycopg.Connection) -> AllowedKeys:
+    """
+    Read the initial-state key sets once, from test_cases.
+
+    Joining initial_states into the results query instead would ship the whole
+    blob — tens of kilobytes — once per result state, and reparse it every
+    time. Key sets repeat heavily across states, so they are interned.
+    """
+    lookup: AllowedKeys = {}
+    interned: dict[tuple[str, ...], frozenset[str]] = {}
+
+    with conn.cursor(name="export_allowed_keys") as cur:
+        cur.itersize = 500
+        cur.execute("SELECT id, initial_states::text FROM test_cases ORDER BY id;")
+        for test_case_id, initial_states in cur:
+            states = _decode_json(initial_states)
+            if not isinstance(states, list):
+                continue
+            per_state = []
+            for state in states:
+                if not isinstance(state, dict):
+                    per_state.append(frozenset())
+                    continue
+                key = tuple(sorted(state))
+                keys = interned.get(key)
+                if keys is None:
+                    keys = frozenset(key) | {"flag"}
+                    interned[key] = keys
+                per_state.append(keys)
+            lookup[test_case_id] = per_state
+
+    return lookup
+
+
 def _decode_json(value: Any) -> Any:
     if value is None or isinstance(value, (dict, list)):
         return value
@@ -117,31 +154,54 @@ def _decode_json(value: Any) -> Any:
         return None
 
 
-def _normalize_final_state(row: dict[str, Any]) -> Any:
-    final_state = _decode_json(row.get("final_state"))
-    initial_states = _decode_json(row.get("initial_states"))
+def _allowed_keys(row: dict[str, Any], lookup: AllowedKeys | None) -> frozenset[str] | None:
+    """
+    The keys a result state may keep: those its initial state set, plus "flag".
+
+    `lookup` is the prebuilt map from the test_cases table. A row carrying its
+    own `initial_states` text is normalized from that instead, which is how a
+    caller can hand `rows_to_arrow_table` a self-contained row.
+    """
     state_index = row.get("state_index")
+    if not isinstance(state_index, int) or state_index < 0:
+        return None
 
-    if not isinstance(final_state, dict):
-        return row.get("final_state")
-    if not isinstance(initial_states, list):
-        return row.get("final_state")
-    if not isinstance(state_index, int) or not 0 <= state_index < len(initial_states):
-        return row.get("final_state")
+    if lookup is not None:
+        states = lookup.get(row.get("test_case_id"))
+        if states is not None and state_index < len(states):
+            return states[state_index]
 
+    initial_states = _decode_json(row.get("initial_states"))
+    if not isinstance(initial_states, list) or state_index >= len(initial_states):
+        return None
     initial_state = initial_states[state_index]
     if not isinstance(initial_state, dict):
+        return None
+    return frozenset(initial_state) | {"flag"}
+
+
+def _normalize_final_state(
+    row: dict[str, Any], lookup: AllowedKeys | None = None
+) -> Any:
+    final_state = _decode_json(row.get("final_state"))
+    if not isinstance(final_state, dict):
         return row.get("final_state")
 
-    allowed_keys = set(initial_state)
-    allowed_keys.add("flag")
+    allowed_keys = _allowed_keys(row, lookup)
+    if allowed_keys is None:
+        return row.get("final_state")
+
     normalized = {
         key: value for key, value in final_state.items() if key in allowed_keys
     }
     return json.dumps(normalized, separators=(",", ":"))
 
 
-def rows_to_arrow_table(rows: list[dict[str, Any]], schema: pa.Schema) -> pa.Table:
+def rows_to_arrow_table(
+    rows: list[dict[str, Any]],
+    schema: pa.Schema,
+    lookup: AllowedKeys | None = None,
+) -> pa.Table:
     """
     Convert psycopg dict rows into a PyArrow table with a fixed public schema.
     Missing columns are filled with None.
@@ -154,7 +214,7 @@ def rows_to_arrow_table(rows: list[dict[str, Any]], schema: pa.Schema) -> pa.Tab
         for field in schema:
             value = row.get(field.name)
             if field.name == "final_state":
-                value = _normalize_final_state(row)
+                value = _normalize_final_state(row, lookup)
 
             # psycopg may return PostgreSQL arrays as lists already.
             # Ensure nullable list columns are normalized to [] where appropriate.
@@ -184,6 +244,7 @@ def export_query(
     query: str,
     output_path: Path,
     compression: str,
+    lookup: AllowedKeys | None = None,
 ) -> int:
     schema = SCHEMAS[name]
     total = 0
@@ -201,7 +262,7 @@ def export_query(
                 if not rows:
                     break
 
-                table = rows_to_arrow_table(rows, schema)
+                table = rows_to_arrow_table(rows, schema, lookup)
                 if writer is None:
                     writer = pq.ParquetWriter(
                         output_path,
@@ -365,6 +426,10 @@ def main() -> None:
         # Use a repeatable-read transaction so all files reflect the same snapshot.
         conn.execute("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;")
 
+        # Only the results table needs the initial-state key sets, and they are
+        # read once for the whole export rather than per result row.
+        allowed_keys = build_allowed_keys(conn)
+
         for table_name, query in EXPORT_QUERIES.items():
             output_path = version_dir / f"{table_name}.parquet"
 
@@ -374,6 +439,7 @@ def main() -> None:
                 query=query,
                 output_path=output_path,
                 compression=compression,
+                lookup=allowed_keys if table_name == "test_results" else None,
             )
 
             row_counts[table_name] = count
