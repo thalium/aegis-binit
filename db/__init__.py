@@ -33,7 +33,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from importlib.resources import files
-from typing import Iterator, Optional, Sequence
+from typing import Any, Iterator, Optional, Sequence
 
 import psycopg
 from psycopg.rows import dict_row
@@ -121,7 +121,7 @@ def insert_test_case(
     instruction: str,
     opcode: str,
     instruction_id: int,
-    initial_states: list[dict[str, int]],
+    initial_states: list[dict[str, Any]],
 ) -> int:
     row = conn.execute(
         "INSERT INTO test_cases (instruction, opcode, instruction_id, initial_states) VALUES (%s, %s, %s, %s::jsonb) RETURNING id",
@@ -134,11 +134,72 @@ def insert_test_case(
 # ── Data types ──────────────────────────────────────────────────────
 
 
+X87_PHYSICAL_REGISTERS = 8
+
+
+def _logical_x87_index(key: str) -> int | None:
+    suffix = key.removeprefix("x87_st")
+    if key.startswith("x87_st") and suffix.isdigit() and int(suffix) < X87_PHYSICAL_REGISTERS:
+        return int(suffix)
+    return None
+
+
+def logical_x87_to_physical_state(state: dict[str, Any]) -> dict[str, Any]:
+    """Convert a legacy logical ``x87_stN`` fixture to physical ``x87_rN``.
+
+    Binit's stored and consumed representation is physical. This small helper
+    exists only for importing hand-written logical stack fixtures: it maps the
+    payloads and the legacy logical abridged tag byte through TOP, adds explicit
+    ``x87_top``, and leaves already-physical state unchanged.
+    """
+    out = dict(state)
+    logical = {
+        index: value
+        for key, value in state.items()
+        if (index := _logical_x87_index(key)) is not None
+    }
+    physical_keys = [
+        key
+        for key in state
+        if key.removeprefix("x87_r").isdigit()
+        and key.startswith("x87_r")
+        and int(key.removeprefix("x87_r")) < X87_PHYSICAL_REGISTERS
+    ]
+    if logical and physical_keys:
+        raise ValueError("x87_stN logical and x87_rN physical fields cannot be mixed")
+
+    status_top = (int(state.get("x87_status", 0)) >> 11) & 7
+    top = int(state.get("x87_top", status_top))
+    if not 0 <= top < X87_PHYSICAL_REGISTERS:
+        raise ValueError(f"x87_top must be in 0..7, got {top}")
+    if "x87_status" in state and "x87_top" in state and top != status_top:
+        raise ValueError(f"x87_top ({top}) conflicts with x87_status.TOP ({status_top})")
+    out["x87_top"] = top
+
+    if not logical:
+        return out
+
+    for key in list(out):
+        if _logical_x87_index(key) is not None:
+            del out[key]
+    for logical_index, value in logical.items():
+        out[f"x87_r{(top + logical_index) & 7}"] = value
+
+    if "x87_tag" in state:
+        logical_tag = int(state["x87_tag"])
+        out["x87_tag"] = sum(
+            1 << ((top + logical_index) & 7)
+            for logical_index in range(X87_PHYSICAL_REGISTERS)
+            if logical_tag & (1 << logical_index)
+        )
+    return out
+
+
 @dataclass
 class CpuState:
-    """Flat dict of register/flag name → int value."""
+    """Flat state map; ordinary fields are ints and raw f80 fields are hex strings."""
 
-    regs: dict[str, int] = field(default_factory=dict)
+    regs: dict[str, Any] = field(default_factory=dict)
 
     def to_json(self) -> dict:
         # JSON can't handle full u64 natively in all parsers,
@@ -147,7 +208,22 @@ class CpuState:
 
     @classmethod
     def from_json(cls, d: dict) -> CpuState:
-        return cls(regs={k: int(v) for k, v in d.items()})
+        # x87 values and bounded scratch memory are lossless raw hexadecimal
+        # strings, not JSON numbers. Keep them raw; other state fields are ints.
+        if "scratch_memory" in d and ("mem0_value" in d or "mem1_value" in d):
+            raise ValueError("scratch_memory cannot be mixed with mem0_value or mem1_value")
+        scratch = d.get("scratch_memory")
+        if scratch is not None:
+            if not isinstance(scratch, str) or len(scratch) != 1024 or any(
+                byte not in "0123456789abcdef" for byte in scratch
+            ):
+                raise ValueError("scratch_memory must be 1024 lowercase hexadecimal digits")
+        return cls(regs={
+            key: str(value)
+            if key.startswith(("x87_r", "x87_st")) or key == "scratch_memory"
+            else int(value)
+            for key, value in d.items()
+        })
 
 
 @dataclass
@@ -174,8 +250,8 @@ class ExpectationRow:
     instruction: str
     opcode: str
     state_index: int
-    initial_state: dict[str, int]
-    expected_final_state: Optional[dict[str, int]]
+    initial_state: dict[str, Any]
+    expected_final_state: Optional[dict[str, Any]]
     expected_exception_kind: Optional[str]
     undefined_flags: list[str]
     instruction_tags: list[str]
@@ -406,14 +482,9 @@ def iter_expectation_rows(
                     selected_states=row["selected_states"],
                     selected_state_index=row["selected_state_index"],
                     state_index=row["state_index"],
-                    initial_state={
-                        k: int(v) for k, v in (row["initial_state"] or {}).items()
-                    },
+                    initial_state=CpuState.from_json(row["initial_state"] or {}).regs,
                     expected_final_state=(
-                        {
-                            k: int(v)
-                            for k, v in (row["expected_final_state"] or {}).items()
-                        }
+                        CpuState.from_json(row["expected_final_state"]).regs
                         if row["expected_final_state"] is not None
                         else None
                     ),
