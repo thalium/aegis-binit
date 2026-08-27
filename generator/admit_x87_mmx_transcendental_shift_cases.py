@@ -14,8 +14,8 @@ if __package__ is None:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from db import insert_instruction, insert_test_case, open_db
-from generator.admit_x87_mmx_followup_cases import mmx_states, x87_store_states
-from generator.admit_x87_mmx_memory_cases import (
+from generator.x87_fixtures import mmx_states, x87_store_states
+from generator.x87_fixtures import (
     MMX_URL,
     MEM0_ADDRESS,
     SCRATCH_MEMORY_SIZE,
