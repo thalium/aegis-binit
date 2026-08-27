@@ -259,6 +259,103 @@ PTR_PREFIX = {
     128: "xmmword ptr ",
 }
 
+# MMX register operands. `mm` selects a distinct register per operand index so
+# a two-operand form reads and writes different registers.
+MMX_REGISTERS = ("mm0", "mm1", "mm2", "mm3")
+
+# x87 operands. `st` is always ST(0); `sti` is a non-zero logical slot, which
+# resolves to a physical `x87_rN` field once TOP is fixed for the case.
+X87_STI_INDICES = (1, 2, 3)
+
+# TOP is hoisted to the case level rather than swept as a state field, so that
+# every operand of one case resolves against the same physical rotation. 7 is
+# included because it makes the physical file wrap.
+X87_TOPS = (0, 3, 7)
+
+# Mnemonics that decrement TOP before storing their result. The slot TOP moves
+# into must be empty, or the push raises stack overflow before doing anything
+# observable.
+X87_PUSH_MNEMONICS = frozenset(
+    {
+        "FLD",
+        "FLD1",
+        "FLDZ",
+        "FLDPI",
+        "FLDL2E",
+        "FLDL2T",
+        "FLDLG2",
+        "FLDLN2",
+        "FILD",
+        "FBLD",
+        "FXTRACT",
+        "FPTAN",
+        "FSINCOS",
+    }
+)
+
+# IEEE-754 bit patterns for typed floating memory operands, covering the same
+# classes as the f80 pool: signed zeroes, unit values, denormals, infinities,
+# quiet and signalling NaNs, and the largest finite magnitude.
+F32_VALUES = (
+    0x00000000,
+    0x80000000,
+    0x3F800000,
+    0xBF800000,
+    0x00000001,
+    0x7F800000,
+    0xFF800000,
+    0x7FC00000,
+    0x7F800001,
+    0x7F7FFFFF,
+)
+
+F64_VALUES = (
+    0x0000000000000000,
+    0x8000000000000000,
+    0x3FF0000000000000,
+    0xBFF0000000000000,
+    0x0000000000000001,
+    0x7FF0000000000000,
+    0xFFF0000000000000,
+    0x7FF8000000000000,
+    0x7FF0000000000001,
+    0x7FEFFFFFFFFFFFFF,
+)
+
+# Typed x87 memory operands. Each maps to its assembler pointer prefix and the
+# width of the value seeded at the memory word.
+X87_MEMORY_TOKENS = {
+    "m16int": ("word ptr ", 16),
+    "m32int": ("dword ptr ", 32),
+    "m64int": ("qword ptr ", 64),
+    "m32fp": ("dword ptr ", 32),
+    "m64fp": ("qword ptr ", 64),
+    "m80fp": ("tbyte ptr ", 80),
+    "m80bcd": ("tbyte ptr ", 80),
+}
+
+# Environment and state images. These are addressed but never value-swept:
+# the image is carried by `scratch_memory`, not by a single memory word.
+X87_IMAGE_TOKENS = frozenset(
+    {"m14byte", "m28byte", "m94byte", "m108byte", "m512byte"}
+)
+
+# Operands wider than the 64-bit `mem0_value` word, or that address a whole
+# environment image, require the `scratch_memory` transport instead. They are
+# recognised so they can be reported as skipped rather than silently truncated.
+X87_SCRATCH_ONLY_TOKENS = frozenset({"m80fp", "m80bcd", *X87_IMAGE_TOKENS})
+
+
+def _x87_memory_values(token: str) -> tuple[int, ...]:
+    """Value pool seeded at the memory word for a typed x87 operand."""
+    if token == "m32fp":
+        return F32_VALUES
+    if token == "m64fp":
+        return F64_VALUES
+    bits = X87_MEMORY_TOKENS[token][1]
+    mask = _mask_for_bits(bits)
+    return tuple(dict.fromkeys(value & mask for value in REG_VALUES))
+
 
 # --- state field encoding ----------------------------------------------------
 # Generated state values are always integers; a few fields are transported to
@@ -364,6 +461,14 @@ def _parent_register(register_name: str) -> str:
 def _operand_bits(token: str) -> int | None:
     if token in FIXED_REGISTER_BITS:
         return FIXED_REGISTER_BITS[token]
+    if _is_mmx_register(token):
+        return 64
+    if _is_x87_register(token):
+        return 80
+    if _is_x87_memory(token):
+        return X87_MEMORY_TOKENS[token][1]
+    if _is_x87_image(token):
+        return None
     if token.startswith("imm") or token.startswith("rel"):
         return int(token[3:])
     if token.startswith("r/m"):
@@ -377,7 +482,27 @@ def _operand_bits(token: str) -> int | None:
     return None
 
 
+def _is_mmx_register(token: str) -> bool:
+    return token == "mm"
+
+
+def _is_x87_register(token: str) -> bool:
+    return token in {"st", "sti"}
+
+
+def _is_x87_memory(token: str) -> bool:
+    return token in X87_MEMORY_TOKENS
+
+
+def _is_x87_image(token: str) -> bool:
+    return token in X87_IMAGE_TOKENS
+
+
 def _supports_memory(token: str) -> bool:
+    if _is_mmx_register(token) or _is_x87_register(token):
+        return False
+    if _is_x87_memory(token) or _is_x87_image(token):
+        return True
     return token == "m" or token.startswith("m") or token.startswith("r/m")
 
 
@@ -424,6 +549,10 @@ def _relative_values(bits: int) -> tuple[int, ...]:
 
 
 def _memory_pointer_prefix(token: str) -> str:
+    if _is_x87_memory(token):
+        return X87_MEMORY_TOKENS[token][0]
+    if _is_x87_image(token):
+        return ""
     bits = _operand_bits(token)
     if bits is None:
         return ""
@@ -528,14 +657,54 @@ def _register_variant(
     )
 
 
+def _mmx_variant(operand_index: int) -> OperandVariant:
+    register = MMX_REGISTERS[operand_index % len(MMX_REGISTERS)]
+    return OperandVariant(
+        asm=register,
+        varying_fields=(StateField(register, MMX_VALUES),),
+    )
+
+
+def _x87_variants(token: str, top: int) -> list[OperandVariant]:
+    """Resolves a logical x87 operand against a TOP fixed for this case.
+
+    TOP is hoisted to the case level by `_build_concrete_cases`, so within one
+    variant the physical slot backing ST(i) is a constant and the operand maps
+    to a static `x87_rN` state field.
+    """
+    indices = (0,) if token == "st" else X87_STI_INDICES
+    variants = []
+    for logical in indices:
+        physical = (top + logical) & 7
+        variants.append(
+            OperandVariant(
+                asm=f"st({logical})",
+                varying_fields=(
+                    StateField(f"x87_r{physical}", X87_F80_VALUES),
+                ),
+            )
+        )
+    return variants
+
+
 def _operand_variants(
     token: str,
     operand_index: int,
     state_values: tuple[int, ...],
     memory_index: int | None = None,
     control_flow: bool = False,
+    top: int = 0,
 ) -> list[OperandVariant]:
     operand_state_values = CONTROL_FLOW_TARGET_VALUES if control_flow else state_values
+
+    if _is_mmx_register(token):
+        return [_mmx_variant(operand_index)]
+
+    if _is_x87_register(token):
+        return _x87_variants(token, top)
+
+    if _is_x87_memory(token):
+        operand_state_values = _x87_memory_values(token)
 
     if _is_fixed_register(token) or _is_generic_register(token):
         return [_register_variant(token, operand_index, operand_state_values)]
@@ -559,7 +728,13 @@ def _operand_variants(
     if _supports_memory(token):
         if memory_index is None:
             raise ValueError(f"memory index required for {token}")
-        memory_batches = iter(_memory_value_batches(operand_state_values))
+        if _is_x87_memory(token):
+            # Every exceptional encoding must reach every addressing form: for
+            # typed x87 memory the value class matters more than the address
+            # arithmetic, so the pool is not round-robined across variants.
+            memory_batches = itertools.repeat(operand_state_values)
+        else:
+            memory_batches = iter(_memory_value_batches(operand_state_values))
         variants = [
             _absolute_memory_variant(token, memory_index, next(memory_batches)),
         ]
@@ -621,6 +796,26 @@ NON_REGISTER_STATE_FIELDS = frozenset(
 )
 
 
+def _uses_x87_state(op: str, operand_tokens: list[str], value_pool: str) -> bool:
+    return value_pool == "x87" or any(
+        _is_x87_register(token) or _is_x87_memory(token) or _is_x87_image(token)
+        for token in operand_tokens
+    )
+
+
+def _x87_case_fixed_state(op: str, top: int) -> dict[str, int]:
+    """The physical x87 file shared by every state of one concrete case."""
+    tag = 0xFF
+    if op.upper() in X87_PUSH_MNEMONICS:
+        # TOP decrements on push, so the slot it lands in must read as empty.
+        tag &= ~(1 << ((top + 7) & 7)) & 0xFF
+    return {
+        "x87_control": X87_CONTROL_RESET,
+        "x87_status": top << 11,
+        "x87_tag": tag,
+    }
+
+
 def _canonical_implicit_state_field(name: str) -> str:
     normalized = name.lower()
     if normalized in {"flag", "flags", "eflags", "rflags"}:
@@ -642,6 +837,14 @@ def _effective_operand_count(
         for name in [*implicit_reads, *implicit_writes]
     }
     return len(operand_tokens) + len(implicit_fields) + (1 if stack_memory else 0)
+
+
+def _state_values_for_operand(count: int, value_pool: str) -> tuple[int, ...]:
+    if value_pool == "mmx":
+        return MMX_VALUES
+    if value_pool == "x87":
+        return X87_F80_VALUES
+    return _state_values_for_effective_operand_count(count)
 
 
 def _state_values_for_effective_operand_count(count: int) -> tuple[int, ...]:
@@ -778,6 +981,51 @@ def _build_concrete_cases(
     stack_read: bool = False,
     stack_write: bool = False,
     control_flow: bool = False,
+    value_pool: str = "default",
+) -> list[ConcreteInstructionCase]:
+    if _uses_x87_state(op, operand_tokens, value_pool):
+        # TOP is fixed per case so every operand resolves against the same
+        # physical rotation; one case is emitted per swept TOP.
+        cases: list[ConcreteInstructionCase] = []
+        for top in X87_TOPS:
+            cases.extend(
+                _build_concrete_cases_for_top(
+                    op,
+                    operand_tokens,
+                    implicit_reads,
+                    implicit_writes,
+                    stack_read=stack_read,
+                    stack_write=stack_write,
+                    control_flow=control_flow,
+                    value_pool=value_pool,
+                    top=top,
+                )
+            )
+        return cases
+    return _build_concrete_cases_for_top(
+        op,
+        operand_tokens,
+        implicit_reads,
+        implicit_writes,
+        stack_read=stack_read,
+        stack_write=stack_write,
+        control_flow=control_flow,
+        value_pool=value_pool,
+        top=0,
+    )
+
+
+def _build_concrete_cases_for_top(
+    op: str,
+    operand_tokens: list[str],
+    implicit_reads: list[str] | None = None,
+    implicit_writes: list[str] | None = None,
+    *,
+    stack_read: bool = False,
+    stack_write: bool = False,
+    control_flow: bool = False,
+    value_pool: str = "default",
+    top: int = 0,
 ) -> list[ConcreteInstructionCase]:
     variant_groups: list[list[OperandVariant]] = []
     stack_memory = stack_read or stack_write
@@ -787,7 +1035,7 @@ def _build_concrete_cases(
         implicit_writes or [],
         stack_memory=stack_memory,
     )
-    state_values = _state_values_for_effective_operand_count(effective_operand_count)
+    state_values = _state_values_for_operand(effective_operand_count, value_pool)
     explicit_memory_count = 0
     for operand_index, token in enumerate(operand_tokens):
         current_memory_index = explicit_memory_count if _supports_memory(token) else None
@@ -800,6 +1048,7 @@ def _build_concrete_cases(
                 state_values,
                 memory_index=current_memory_index,
                 control_flow=control_flow,
+                top=top,
             )
         )
 
@@ -847,6 +1096,8 @@ def _build_concrete_cases(
             implicit_reads or (),
             implicit_writes or (),
         )
+        if _uses_x87_state(op, operand_tokens, value_pool):
+            _merge_fixed_state(fixed_state, _x87_case_fixed_state(op, top))
 
         for operand_index, variant in enumerate(chosen_variants):
             for field in variant.varying_fields:

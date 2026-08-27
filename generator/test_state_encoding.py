@@ -152,3 +152,63 @@ def test_value_pool_validation() -> None:
     assert _validate_value_pool("mmx", "$.X.value_pool") == "mmx"
     with pytest.raises(ParseError):
         _validate_value_pool("sse", "$.X.value_pool")
+
+
+def test_sti_resolves_against_the_case_top() -> None:
+    # TOP is fixed per case, so ST(i) maps to a static physical slot.
+    variants = m._operand_variants("sti", 1, (), top=3)
+    assert [v.asm for v in variants] == ["st(1)", "st(2)", "st(3)"]
+    assert [v.varying_fields[0].name for v in variants] == [
+        "x87_r4",
+        "x87_r5",
+        "x87_r6",
+    ]
+    # And the physical file wraps at TOP=7.
+    (variant,) = m._operand_variants("st", 0, (), top=7)
+    assert variant.varying_fields[0].name == "x87_r7"
+    variants = m._operand_variants("sti", 1, (), top=7)
+    assert [v.varying_fields[0].name for v in variants] == [
+        "x87_r0",
+        "x87_r1",
+        "x87_r2",
+    ]
+
+
+def test_every_operand_of_a_case_shares_one_top() -> None:
+    cases = m._build_concrete_cases("FADD", ["st", "sti"], value_pool="x87")
+    assert len(cases) == len(m.X87_TOPS) * len(m.X87_STI_INDICES)
+    for case in cases:
+        top = (case.fixed_state["x87_status"] >> 11) & 7
+        slots = {f.name for f in case.varying_fields if f.name.startswith("x87_r")}
+        assert f"x87_r{top}" in slots  # ST(0) is always the case's TOP slot
+
+
+def test_push_mnemonics_leave_the_landing_slot_empty() -> None:
+    # A push onto a full stack raises overflow before doing anything else.
+    assert m._x87_case_fixed_state("FLD", 0)["x87_tag"] == 0x7F
+    assert m._x87_case_fixed_state("FADD", 0)["x87_tag"] == 0xFF
+
+
+def test_mm_token_is_not_treated_as_a_memory_operand() -> None:
+    # `_supports_memory` matches any token starting with "m".
+    assert not m._supports_memory("mm")
+    assert m._supports_memory("m32int")
+    assert m._supports_memory("m64")
+
+
+def test_typed_x87_memory_uses_its_own_value_pool() -> None:
+    assert m._x87_memory_values("m32fp") == m.F32_VALUES
+    assert m._x87_memory_values("m64fp") == m.F64_VALUES
+    integer_pool = m._x87_memory_values("m16int")
+    assert all(value <= 0xFFFF for value in integer_pool)
+
+
+def test_every_addressing_form_sees_every_exceptional_encoding() -> None:
+    cases = m._build_concrete_cases("FLD", ["m32fp"], value_pool="x87")
+    by_operand: dict[tuple[str, ...], set[int]] = {}
+    for case in cases:
+        seen = by_operand.setdefault(case.operands, set())
+        for state in m._build_initial_states(case):
+            seen.add(state["mem0_value"])
+    for operands, seen in by_operand.items():
+        assert seen == set(m.F32_VALUES), operands
