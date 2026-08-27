@@ -1,6 +1,8 @@
 """Groundwork for x87/MMX: transport encoding and curated value pools."""
 from __future__ import annotations
 
+import pytest
+
 from generator import make_test_cases as m
 
 
@@ -42,3 +44,59 @@ def test_x87_status_pool_presets_the_condition_codes() -> None:
     # A lift that fails to overwrite C0..C3 must not pass on a zeroed field.
     assert any(value & 0x4700 for value in m.X87_STATUS_VALUES)
     assert {(value >> 11) & 7 for value in m.X87_STATUS_VALUES} >= {0, 1, 3, 7}
+
+def _decode(encoded: str) -> int:
+    """Mirrors the Aegis client's `value_to_x87` little-endian decoding."""
+    assert len(encoded) == 20
+    return int.from_bytes(bytes.fromhex(encoded), "little")
+
+
+@pytest.mark.parametrize("value", m.X87_F80_VALUES)
+def test_x87_registers_round_trip_through_the_transport_encoding(value: int) -> None:
+    encoded = m._encode_state_value("x87_r0", value)
+    assert isinstance(encoded, str)
+    assert len(encoded) == 20
+    assert encoded == encoded.lower()
+    assert _decode(encoded) == value
+
+
+def test_x87_encoding_matches_the_corpus_representation() -> None:
+    # Values already present in the shipped corpus, as produced by the
+    # hand-written admit scripts this groundwork replaces.
+    assert m._encode_state_value("x87_r0", m.X87_POS_ONE) == "0000000000000080ff3f"
+    assert m._encode_state_value("x87_r0", m.X87_NEG_INF) == "0000000000000080ffff"
+    assert m._encode_state_value("x87_r0", m.X87_QUIET_NAN) == "00000000000000c0ff7f"
+
+
+def test_out_of_range_x87_values_are_rejected() -> None:
+    with pytest.raises(ValueError):
+        m._encode_state_value("x87_r0", 1 << 80)
+
+
+def test_non_x87_fields_stay_numeric() -> None:
+    # `mm` registers are ordinary 64-bit values on the wire, unlike `x87_rN`.
+    assert m._encode_state_value("mm0", m.MMX_VALUES[3]) == m.MMX_VALUES[3]
+    assert m._encode_state_value("rax", 0x1234) == 0x1234
+
+
+def test_encoding_is_applied_to_every_generated_state() -> None:
+    case = m.ConcreteInstructionCase(
+        operands=("st0",),
+        varying_fields=(m.StateField("x87_r0", m.X87_F80_VALUES),),
+        fixed_state={"x87_r1": m.X87_POS_ZERO, "rax": 7},
+    )
+    states = m._build_initial_states(case)
+    assert len(states) == len(m.X87_F80_VALUES)
+    for state in states:
+        assert isinstance(state["x87_r0"], str)
+        assert isinstance(state["x87_r1"], str)  # fixed state is encoded too
+        assert state["rax"] == 7
+
+
+def test_general_purpose_generation_is_unchanged() -> None:
+    # Byte-identical to the shipped `add rax, rbx` corpus row.
+    cases = m._build_concrete_cases("ADD", ["r64", "r64"], ["flag"], ["flag"])
+    case = next(c for c in cases if c.operands == ("rax", "rbx"))
+    states = m._build_initial_states(case)
+    assert len(states) == 2592
+    assert states[0] == {"rax": 0, "rbx": 0, "flag": 0}

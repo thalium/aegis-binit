@@ -255,6 +255,36 @@ PTR_PREFIX = {
 }
 
 
+# --- state field encoding ----------------------------------------------------
+# Generated state values are always integers; a few fields are transported to
+# the Aegis client as fixed-width hexadecimal strings instead. `value_to_x87`
+# deliberately rejects numeric JSON, because a JSON number cannot retain every
+# raw 80-bit encoding, so the conversion happens here at the boundary.
+X87_REGISTER_FIELDS = frozenset(f"x87_r{index}" for index in range(8))
+
+X87_REGISTER_BYTES = 10
+
+
+def _encode_x87_register(value: int) -> str:
+    if not 0 <= value < (1 << 80):
+        raise ValueError(f"x87 register value out of range: {value:#x}")
+    return value.to_bytes(X87_REGISTER_BYTES, "little").hex()
+
+
+def _encode_state_value(name: str, value: int | str) -> int | str:
+    """Renders one generated state value in its transport encoding."""
+    if isinstance(value, str):
+        # Already-encoded values (scratch memory images) pass through.
+        return value
+    if name in X87_REGISTER_FIELDS:
+        return _encode_x87_register(value)
+    return value
+
+
+def _encode_state(state: dict[str, int | str]) -> dict[str, int | str]:
+    return {name: _encode_state_value(name, value) for name, value in state.items()}
+
+
 @dataclass(frozen=True)
 class StateField:
     name: str
@@ -265,7 +295,7 @@ class StateField:
 class OperandVariant:
     asm: str
     varying_fields: tuple[StateField, ...] = ()
-    fixed_state: dict[str, int] = field(default_factory=dict)
+    fixed_state: dict[str, int | str] = field(default_factory=dict)
     is_memory: bool = False
 
 
@@ -273,7 +303,7 @@ class OperandVariant:
 class ConcreteInstructionCase:
     operands: tuple[str, ...]
     varying_fields: tuple[StateField, ...]
-    fixed_state: dict[str, int]
+    fixed_state: dict[str, int | str]
 
 
 def _assemble_opcode_hex(assembler: Any, mnemonic: str, operands: list[str]) -> str:
@@ -629,8 +659,8 @@ def _implicit_fixed_state(
     op: str,
     implicit_reads: list[str],
     implicit_writes: list[str],
-) -> dict[str, int]:
-    fixed_state: dict[str, int] = {}
+) -> dict[str, int | str]:
+    fixed_state: dict[str, int | str] = {}
     if op.upper() == "XLATB":
         fixed_state["rbx"] = TEST_MEMORY_ADDRESS
     string_memory_fields = _string_memory_fields(op)
@@ -690,7 +720,9 @@ def _merge_state_field(
         field_map[field.name] = field
 
 
-def _merge_fixed_state(fixed_state: dict[str, int], additions: dict[str, int]) -> None:
+def _merge_fixed_state(
+    fixed_state: dict[str, int | str], additions: dict[str, int | str]
+) -> None:
     for key, value in additions.items():
         prior = fixed_state.get(key)
         if prior is not None and prior != value:
@@ -811,15 +843,15 @@ def _build_concrete_cases(
 
 def _build_initial_states(
     case: ConcreteInstructionCase, progress: tqdm | None = None
-) -> list[dict[str, int]]:
+) -> list[dict[str, int | str]]:
     state_fields = list(case.varying_fields)
 
-    states: list[dict[str, int]] = []
+    states: list[dict[str, int | str]] = []
     for values in itertools.product(*(field.values for field in state_fields)):
         state = dict(case.fixed_state)
         for field, value in zip(state_fields, values, strict=True):
             state[field.name] = value
-        states.append(state)
+        states.append(_encode_state(state))
         if progress is not None:
             progress.update(1)
     return states
