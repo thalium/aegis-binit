@@ -194,34 +194,12 @@ X87_TOPS = (0, 3)
 
 X87_URL = "https://www.felixcloutier.com/x86/x87-fpu"
 
-INITIAL_CONTROL = 0x037F
 
-INITIAL_STATUS_BITS = 0x0100
 
-INITIAL_OPCODE = 0x0111
 
-INITIAL_IP = 0x1111_2222
 
-INITIAL_DP = 0x3333_4444
 
-PRE_RESTORE_BASE = 0x4001_8000_0000_0000_0100
 
 def f80(value: int) -> str:
     return value.to_bytes(10, "little").hex()
 
-def pre_restore_state(top: int, variant: int, scratch_memory: str) -> dict[str, Any]:
-    """A non-default physical input file which the image must overwrite."""
-    state: dict[str, Any] = {
-        "rbx": MEM0_ADDRESS,
-        "scratch_memory": scratch_memory,
-        "x87_control": INITIAL_CONTROL,
-        "x87_status": INITIAL_STATUS_BITS | (top << 11),
-        "x87_top": top,
-        "x87_tag": 0xFF,
-        "x87_opcode": INITIAL_OPCODE + variant,
-        "x87_ip": INITIAL_IP + (top << 4) + variant,
-        "x87_dp": INITIAL_DP + (top << 4) + variant,
-    }
-    for physical in range(8):
-        state[f"x87_r{physical}"] = f80(PRE_RESTORE_BASE + physical + variant * 8)
-    return state
