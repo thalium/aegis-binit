@@ -128,3 +128,28 @@ def test_x87_arithmetic_and_typed_memory_remain_outside_phase_one() -> None:
     assert arithmetic.reason == "x87 mnemonic is outside the raw-stack admission subset"
     assert memory.status == "rejected"
     assert memory.reason == "x87 memory operands require a typed floating-memory policy"
+
+
+def test_mmx_candidates_draw_from_the_lane_boundary_pool() -> None:
+    from generator.make_test_cases import MMX_LANE_VALUES, MMX_VALUES
+
+    plan = plan_candidates([candidate("0ffcc1", "PADDB MM0,MM1")], metadata())[0]
+
+    assert plan.status == "admissible"
+    assert plan.initial_states is not None
+    observed = {state["mm0"] for state in plan.initial_states}
+    assert observed == set(MMX_VALUES)
+    # Per-lane saturation is unreachable without operands sitting on the byte
+    # signed limits; the previous pool held only 0 and 0x8000000000000000.
+    assert set(MMX_LANE_VALUES) <= observed
+    assert len(plan.initial_states) == len(MMX_VALUES) ** 2
+
+
+def test_non_mmx_candidates_keep_the_general_purpose_pool() -> None:
+    from generator.make_test_cases import REG_VALUES
+
+    plan = plan_candidates([candidate("4801d8", "ADD RAX,RBX")], metadata())[0]
+
+    assert plan.status == "admissible"
+    assert plan.initial_states is not None
+    assert {state["rax"] for state in plan.initial_states} == set(REG_VALUES)
