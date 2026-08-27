@@ -176,7 +176,9 @@ def test_sti_resolves_against_the_case_top() -> None:
 
 def test_every_operand_of_a_case_shares_one_top() -> None:
     cases = m._build_concrete_cases("FADD", ["st", "sti"], value_pool="x87")
-    assert len(cases) == len(m.X87_TOPS) * len(m.X87_STI_INDICES)
+    assert len(cases) == (
+        len(m.X87_TOPS) * len(m.X87_TAG_CLASSES) * len(m.X87_STI_INDICES)
+    )
     for case in cases:
         status = next(f for f in case.varying_fields if f.name == "x87_status")
         tops = {(value >> 11) & 7 for value in status.values}
@@ -188,8 +190,8 @@ def test_every_operand_of_a_case_shares_one_top() -> None:
 
 def test_push_mnemonics_leave_the_landing_slot_empty() -> None:
     # A push onto a full stack raises overflow before doing anything else.
-    assert m._x87_case_fixed_state("FLD", 0)["x87_tag"] == 0x7F
-    assert m._x87_case_fixed_state("FADD", 0)["x87_tag"] == 0xFF
+    assert m._x87_case_fixed_state("FLD", 0, "full")["x87_tag"] == 0x7F
+    assert m._x87_case_fixed_state("FADD", 0, "full")["x87_tag"] == 0xFF
 
 
 def test_mm_token_is_not_treated_as_a_memory_operand() -> None:
@@ -225,3 +227,38 @@ def test_emms_seeds_the_whole_mmx_file_without_a_cartesian_product() -> None:
         assert len(seeds) == 1  # all eight registers move together
     seeded = {case.fixed_state["mm0"] for case in cases}
     assert seeded == set(m.MMX_LANE_VALUES)
+
+
+def test_underflow_class_empties_the_tag_word_but_keeps_the_payloads() -> None:
+    state = m._x87_case_fixed_state("FADD", 0, "empty")
+    assert state["x87_tag"] == 0x00
+    # A lift that reads the register file regardless of the tag must still be
+    # caught, so the payloads stay seeded.
+    assert all(f"x87_r{index}" in state for index in range(8))
+
+
+def test_every_x87_form_reaches_both_tag_classes() -> None:
+    for form in (["st", "sti"], ["sti"], [], ["m32fp"]):
+        cases = m._build_concrete_cases("FADD", form, value_pool="x87")
+        tags = {case.fixed_state["x87_tag"] for case in cases}
+        assert 0x00 in tags, form  # stack underflow is reachable
+        assert tags - {0x00}, form  # and so is the ordinary full-stack path
+
+
+def test_underflow_cases_do_not_repeat_one_outcome_across_the_f80_pool() -> None:
+    cases = m._build_concrete_cases("FSQRT", [], value_pool="x87")
+    empty = [c for c in cases if c.fixed_state["x87_tag"] == 0x00]
+    full = [c for c in cases if c.fixed_state["x87_tag"] != 0x00]
+    assert empty and full
+    for case in empty:
+        for field in case.varying_fields:
+            if field.name in m.X87_REGISTER_FIELDS:
+                assert len(field.values) == 1
+    # The ordinary path still sweeps every encoding.
+    swept = max(
+        len(f.values)
+        for c in full
+        for f in c.varying_fields
+        if f.name in m.X87_REGISTER_FIELDS
+    )
+    assert swept == len(m.X87_F80_VALUES)

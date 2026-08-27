@@ -272,6 +272,11 @@ X87_STI_INDICES = (1, 2, 3)
 # included because it makes the physical file wrap.
 X87_TOPS = (0, 3, 7)
 
+# Tag-word classes swept per case. "full" exercises the ordinary path with
+# every slot live; "empty" drives stack underflow, which is otherwise
+# unreachable and is the half of the x87 exception model a full stack hides.
+X87_TAG_CLASSES = ("full", "empty")
+
 # Mnemonics that decrement TOP before storing their result. The slot TOP moves
 # into must be empty, or the push raises stack overflow before doing anything
 # observable.
@@ -809,17 +814,23 @@ def _uses_x87_state(op: str, operand_tokens: list[str], value_pool: str) -> bool
     )
 
 
-def _x87_case_fixed_state(op: str, top: int) -> dict[str, int]:
+def _x87_case_fixed_state(op: str, top: int, tag_class: str) -> dict[str, int]:
     """The physical x87 file shared by every state of one concrete case.
 
     Every physical slot is seeded, so an instruction that reads a logical slot
     it was not given as an operand still reads a defined value, and one that
     writes a slot it should not touch is caught.
     """
-    tag = 0xFF
-    if op.upper() in X87_PUSH_MNEMONICS:
-        # TOP decrements on push, so the slot it lands in must read as empty.
-        tag &= ~(1 << ((top + 7) & 7)) & 0xFF
+    if tag_class == "empty":
+        # Nothing is live, so every logical read is a stack underflow. The
+        # payloads stay seeded: the abridged tag is what makes a slot empty,
+        # and a lift that reads the register file anyway must still be caught.
+        tag = 0x00
+    else:
+        tag = 0xFF
+        if op.upper() in X87_PUSH_MNEMONICS:
+            # TOP decrements on push, so the slot it lands in must read empty.
+            tag &= ~(1 << ((top + 7) & 7)) & 0xFF
     state: dict[str, int] = {
         "x87_control": X87_CONTROL_RESET,
         "x87_tag": tag,
@@ -827,6 +838,27 @@ def _x87_case_fixed_state(op: str, top: int) -> dict[str, int]:
     for physical in range(8):
         state[f"x87_r{physical}"] = X87_F80_VALUES[physical % len(X87_F80_VALUES)]
     return state
+
+
+def _collapse_x87_register_sweeps(
+    case: ConcreteInstructionCase,
+) -> ConcreteInstructionCase:
+    """Drops the operand-value sweep from a case that cannot read its operands.
+
+    On the underflow path the result is determined by the empty tag, not by
+    the payloads, so sweeping every f80 encoding would repeat one outcome.
+    """
+    fields = tuple(
+        StateField(field.name, field.values[:1])
+        if field.name in X87_REGISTER_FIELDS
+        else field
+        for field in case.varying_fields
+    )
+    return ConcreteInstructionCase(
+        operands=case.operands,
+        varying_fields=fields,
+        fixed_state=case.fixed_state,
+    )
 
 
 def _x87_status_values(top: int) -> tuple[int, ...]:
@@ -1082,8 +1114,8 @@ def _build_concrete_cases(
         # physical rotation; one case is emitted per swept TOP.
         cases: list[ConcreteInstructionCase] = []
         for top in X87_TOPS:
-            cases.extend(
-                _build_concrete_cases_for_top(
+            for tag_class in X87_TAG_CLASSES:
+                built = _build_concrete_cases_for_top(
                     op,
                     operand_tokens,
                     implicit_reads,
@@ -1093,8 +1125,11 @@ def _build_concrete_cases(
                     control_flow=control_flow,
                     value_pool=value_pool,
                     top=top,
+                    tag_class=tag_class,
                 )
-            )
+                if tag_class == "empty":
+                    built = [_collapse_x87_register_sweeps(c) for c in built]
+                cases.extend(built)
         return cases
     return _build_concrete_cases_for_top(
         op,
@@ -1120,6 +1155,7 @@ def _build_concrete_cases_for_top(
     control_flow: bool = False,
     value_pool: str = "default",
     top: int = 0,
+    tag_class: str = "full",
 ) -> list[ConcreteInstructionCase]:
     variant_groups: list[list[OperandVariant]] = []
     stack_memory = stack_read or stack_write
@@ -1191,7 +1227,9 @@ def _build_concrete_cases_for_top(
             implicit_writes or (),
         )
         if _uses_x87_state(op, operand_tokens, value_pool):
-            _merge_fixed_state(fixed_state, _x87_case_fixed_state(op, top))
+            _merge_fixed_state(
+                fixed_state, _x87_case_fixed_state(op, top, tag_class)
+            )
 
         for operand_index, variant in enumerate(chosen_variants):
             for field in variant.varying_fields:
