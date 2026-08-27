@@ -1302,7 +1302,8 @@ def _has_unsupported_implicit_memory_access(
 
 
 def main() -> int:
-    from db import clear_db, create_schema, insert_instruction, insert_test_case
+    from db import append_test_case_states, clear_db, create_schema
+    from db import insert_instruction, insert_test_case
     from db import open_db
     from keystone import KS_ARCH_X86, KS_MODE_64, Ks
     from tqdm import tqdm
@@ -1353,13 +1354,11 @@ def main() -> int:
                 stack_read=spec.stack_read,
                 stack_write=spec.stack_write,
                 control_flow=spec.control_flow,
+                value_pool=spec.value_pool,
             )
             concrete_cases_by_form[(instruction_name, tuple(operands))] = cases
             for case in cases:
-                test_key = (spec.name, case.operands)
-                if test_key in counted_test_cases:
-                    continue
-                counted_test_cases.add(test_key)
+                counted_test_cases.add((spec.name, case.operands))
                 total_states += _state_count_for_case(case)
 
     skipped: list[tuple[str, list[str], str]] = []
@@ -1381,12 +1380,13 @@ def main() -> int:
                 concrete_cases = concrete_cases_by_form[
                     (instruction_name, tuple(operands))
                 ]
+                # Several concrete cases can share one operand spelling: an
+                # x87 form emits one per TOP rotation and tag class. They are
+                # the same instruction, so their states merge into the single
+                # row `test_cases.instruction` allows rather than displacing
+                # one another.
                 for case in concrete_cases:
                     test_key = (spec.name, case.operands)
-                    if test_key in inserted_test_cases:
-                        continue
-                    inserted_test_cases.add(test_key)
-
                     concrete_operands = list(case.operands)
                     try:
                         opcode_hex = _assemble_opcode_hex(
@@ -1398,13 +1398,21 @@ def main() -> int:
                         continue
 
                     initial_states = _build_initial_states(case, pbar)
-                    insert_test_case(
-                        con,
-                        _format_instruction(spec.name, concrete_operands),
-                        opcode_hex,
-                        instruction_ids[spec.name],
-                        initial_states,
-                    )
+                    if test_key in inserted_test_cases:
+                        append_test_case_states(
+                            con,
+                            _format_instruction(spec.name, concrete_operands),
+                            initial_states,
+                        )
+                    else:
+                        inserted_test_cases.add(test_key)
+                        insert_test_case(
+                            con,
+                            _format_instruction(spec.name, concrete_operands),
+                            opcode_hex,
+                            instruction_ids[spec.name],
+                            initial_states,
+                        )
                     con.commit()
                     generated += len(initial_states)
 
