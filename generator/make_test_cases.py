@@ -1442,6 +1442,22 @@ def main() -> int:
     )
     if skipped:
         print(f"skipped {len(skipped)} unassemblable instruction/operand pairs")
+
+    # Generation succeeding is not the same as the corpus being worth running:
+    # a declared field can end up pinned to one value, which no exit status
+    # reports. Cross-check the stored states against the model before the
+    # hardware replay spends hours on them.
+    from generator.validate_corpus import validate
+
+    problems = validate(con, db.instructions)
+    if problems:
+        print(f"corpus validation FAILED: {len(problems)} problems")
+        for problem in problems[:20]:
+            print(f"  {problem}")
+        if len(problems) > 20:
+            print(f"  ... and {len(problems) - 20} more")
+        return 1
+    print("corpus validation OK: every declared state field varies")
     return 0
 
 
