@@ -215,3 +215,13 @@ def test_every_addressing_form_sees_every_exceptional_encoding() -> None:
             seen.add(state["mem0_value"])
     for operands, seen in by_operand.items():
         assert seen == set(m.F32_VALUES), operands
+
+
+def test_emms_seeds_the_whole_mmx_file_without_a_cartesian_product() -> None:
+    cases = m._build_concrete_cases("EMMS", [], value_pool="mmx")
+    assert len(cases) == len(m.MMX_LANE_VALUES)
+    for case in cases:
+        seeds = {case.fixed_state[f"mm{index}"] for index in range(8)}
+        assert len(seeds) == 1  # all eight registers move together
+    seeded = {case.fixed_state["mm0"] for case in cases}
+    assert seeded == set(m.MMX_LANE_VALUES)

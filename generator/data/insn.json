@@ -924,6 +924,13 @@
     ],
     "url": "https://www.felixcloutier.com/x86/div"
   },
+  "EMMS": {
+    "args": [
+      []
+    ],
+    "url": "https://www.felixcloutier.com/x86/emms",
+    "value_pool": "mmx"
+  },
   "F2XM1": {
     "args": [
       []

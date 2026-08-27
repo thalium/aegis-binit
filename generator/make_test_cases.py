@@ -843,6 +843,26 @@ def _x87_status_values(top: int) -> tuple[int, ...]:
     )
 
 
+def _seeds_whole_mmx_file(operand_tokens: list[str], value_pool: str) -> bool:
+    """Whether a form needs the MMX file populated without naming a register.
+
+    EMMS takes no operands; what it does is reset the x87 tag word, so the
+    file it acts on has to be populated and MMX-active first.
+    """
+    return value_pool == "mmx" and not any(
+        _is_mmx_register(token) for token in operand_tokens
+    )
+
+
+def _mmx_file_fixed_state(seed: int) -> dict[str, int]:
+    """All eight MMX registers at one value.
+
+    They move together, as one case per seed: eight independently varying
+    fields would be a Cartesian product of the pool with itself eight times.
+    """
+    return {f"mm{index}": seed for index in range(8)}
+
+
 def _x87_implicit_slot_fields(operand_tokens: list[str], top: int) -> tuple[StateField, ...]:
     """Sweeps the logical slots an x87 form reads without naming them.
 
@@ -1033,6 +1053,30 @@ def _build_concrete_cases(
     control_flow: bool = False,
     value_pool: str = "default",
 ) -> list[ConcreteInstructionCase]:
+    if _seeds_whole_mmx_file(operand_tokens, value_pool):
+        seeded: list[ConcreteInstructionCase] = []
+        for seed in MMX_LANE_VALUES:
+            for case in _build_concrete_cases_for_top(
+                op,
+                operand_tokens,
+                implicit_reads,
+                implicit_writes,
+                stack_read=stack_read,
+                stack_write=stack_write,
+                control_flow=control_flow,
+                value_pool=value_pool,
+            ):
+                fixed = dict(case.fixed_state)
+                _merge_fixed_state(fixed, _mmx_file_fixed_state(seed))
+                seeded.append(
+                    ConcreteInstructionCase(
+                        operands=case.operands,
+                        varying_fields=case.varying_fields,
+                        fixed_state=fixed,
+                    )
+                )
+        return seeded
+
     if _uses_x87_state(op, operand_tokens, value_pool):
         # TOP is fixed per case so every operand resolves against the same
         # physical rotation; one case is emitted per swept TOP.
