@@ -123,7 +123,7 @@ MANY_OPERAND_VALUES = (0x00, 0x01, MASK64)
 # Lane-boundary patterns. Packed operations are only interesting where lanes
 # straddle their own signed/unsigned limits, so every value carries distinct
 # byte, word, and dword lanes rather than a single 64-bit magnitude.
-MMX_VALUES = (
+MMX_LANE_VALUES = (
     0x0000000000000000,
     0xFFFFFFFFFFFFFFFF,
     0x0101010101010101,
@@ -137,6 +137,11 @@ MMX_VALUES = (
     0x8000000000000001,
     0x0180017F80FF7F01,  # mixed sign per byte
 )
+
+# The general-purpose magnitudes remain worth sweeping: they exercise a single
+# populated low lane against an otherwise zero register. `dict.fromkeys` keeps
+# insertion order while dropping the values the two pools share.
+MMX_VALUES = tuple(dict.fromkeys((*MMX_LANE_VALUES, *REG_VALUES)))
 
 # --- x87 ---------------------------------------------------------------------
 # Raw 80-bit encodings, held as integers; the serializer renders them as the

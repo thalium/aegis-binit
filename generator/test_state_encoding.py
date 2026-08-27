@@ -17,6 +17,12 @@ def test_mmx_pool_exercises_lane_boundaries() -> None:
     assert len(set(m.MMX_VALUES)) == len(m.MMX_VALUES)
 
 
+def test_mmx_pool_extends_rather_than_replaces_the_general_magnitudes() -> None:
+    # Widening the pool must never drop coverage the GPR sweep already had.
+    assert set(m.REG_VALUES) <= set(m.MMX_VALUES)
+    assert set(m.MMX_LANE_VALUES) <= set(m.MMX_VALUES)
+
+
 def test_x87_pool_covers_the_exceptional_classes() -> None:
     for value in (
         m.X87_POS_ZERO,
