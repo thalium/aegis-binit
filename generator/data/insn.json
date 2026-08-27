@@ -1343,7 +1343,7 @@
   "FLDCW": {
     "args": [
       [
-        "m16"
+        "m16cw"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fldcw",

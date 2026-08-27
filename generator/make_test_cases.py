@@ -330,6 +330,7 @@ F64_VALUES = (
 # Typed x87 memory operands. Each maps to its assembler pointer prefix and the
 # width of the value seeded at the memory word.
 X87_MEMORY_TOKENS = {
+    "m16cw": ("word ptr ", 16),
     "m16int": ("word ptr ", 16),
     "m32int": ("dword ptr ", 32),
     "m64int": ("qword ptr ", 64),
@@ -353,6 +354,10 @@ X87_SCRATCH_ONLY_TOKENS = frozenset({"m80fp", "m80bcd", *X87_IMAGE_TOKENS})
 
 def _x87_memory_values(token: str) -> tuple[int, ...]:
     """Value pool seeded at the memory word for a typed x87 operand."""
+    if token == "m16cw":
+        # FLDCW loads the rounding and precision controls; the curated words
+        # are the ones that change how every later operation rounds.
+        return X87_CONTROL_VALUES
     if token == "m32fp":
         return F32_VALUES
     if token == "m64fp":
@@ -385,6 +390,13 @@ def _encode_state_value(name: str, value: int | str) -> int | str:
         return value
     if name in X87_REGISTER_FIELDS:
         return _encode_x87_register(value)
+    if not 0 <= value <= MASK64:
+        # Everything but `x87_rN` rides a 64-bit field. A wider value would
+        # serialize as a JSON number the client decodes as a float, so catch
+        # it here rather than at the hardware boundary.
+        raise ValueError(
+            f"state field {name!r} value {value:#x} exceeds its 64-bit transport"
+        )
     return value
 
 
@@ -940,8 +952,10 @@ def _effective_operand_count(
 def _state_values_for_operand(count: int, value_pool: str) -> tuple[int, ...]:
     if value_pool == "mmx":
         return MMX_VALUES
-    if value_pool == "x87":
-        return X87_F80_VALUES
+    # The x87 pool is deliberately absent: f80 encodings are 80 bits wide and
+    # belong only to the operands that hold them - `st`/`sti` and the typed
+    # floating memory tokens - each of which selects the pool itself. Applying
+    # it here would put an 80-bit value in a 16-bit memory word or a GPR.
     return _state_values_for_effective_operand_count(count)
 
 

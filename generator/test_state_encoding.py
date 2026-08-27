@@ -262,3 +262,31 @@ def test_underflow_cases_do_not_repeat_one_outcome_across_the_f80_pool() -> None
         if f.name in m.X87_REGISTER_FIELDS
     )
     assert swept == len(m.X87_F80_VALUES)
+
+
+def test_values_wider_than_the_transport_are_rejected() -> None:
+    # An 80-bit value in a 64-bit field serializes as a JSON number that the
+    # Aegis client decodes as a float and refuses.
+    with pytest.raises(ValueError):
+        m._encode_state_value("mem0_value", m.X87_POS_ONE)
+
+
+def test_x87_forms_never_put_an_f80_value_in_a_narrow_operand() -> None:
+    from generator.insn_parser import parse_instruction_json
+
+    db = parse_instruction_json("generator/data/insn.json")
+    for name, spec in sorted(db.instructions.items()):
+        if spec.value_pool != "x87":
+            continue
+        for form in spec.args:
+            for case in m._build_concrete_cases(
+                name,
+                form,
+                spec.implicit_reads,
+                spec.implicit_writes,
+                value_pool=spec.value_pool,
+            ):
+                for field in case.varying_fields:
+                    if field.name in m.X87_REGISTER_FIELDS:
+                        continue
+                    assert max(field.values) <= m.MASK64, (name, form, field.name)
