@@ -119,6 +119,92 @@ THREE_OPERAND_REG_VALUES = tuple(
 
 MANY_OPERAND_VALUES = (0x00, 0x01, MASK64)
 
+# --- MMX ---------------------------------------------------------------------
+# Lane-boundary patterns. Packed operations are only interesting where lanes
+# straddle their own signed/unsigned limits, so every value carries distinct
+# byte, word, and dword lanes rather than a single 64-bit magnitude.
+MMX_VALUES = (
+    0x0000000000000000,
+    0xFFFFFFFFFFFFFFFF,
+    0x0101010101010101,
+    0x7F7F7F7F7F7F7F7F,  # per-byte signed max: +1 saturates
+    0x8080808080808080,  # per-byte signed min: -1 saturates
+    0x00FF00FF00FF00FF,
+    0x0102040810204080,
+    0x7FFF80000001FFFF,  # word-lane boundaries
+    0x7FFFFFFF80000000,  # dword-lane boundaries
+    0xFFFE0002FFFF0001,  # small +/- values astride each word lane
+    0x8000000000000001,
+    0x0180017F80FF7F01,  # mixed sign per byte
+)
+
+# --- x87 ---------------------------------------------------------------------
+# Raw 80-bit encodings, held as integers; the serializer renders them as the
+# 20 hexadecimal digits the Aegis client requires.
+X87_POS_ZERO = 0x0000_0000000000000000
+X87_NEG_ZERO = 0x8000_0000000000000000
+X87_POS_ONE = 0x3FFF_8000000000000000
+X87_NEG_ONE = 0xBFFF_8000000000000000
+X87_POS_HALF = 0x3FFE_8000000000000000
+X87_POS_TWO = 0x4000_8000000000000000
+X87_DENORMAL = 0x0000_0000000000000001
+X87_POS_INF = 0x7FFF_8000000000000000
+X87_NEG_INF = 0xFFFF_8000000000000000
+X87_QUIET_NAN = 0x7FFF_C000000000000000
+X87_SIGNALING_NAN = 0x7FFF_8000000000000001
+X87_INDEFINITE = 0xFFFF_C000000000000000
+X87_LARGEST_NORMAL = 0x7FFE_FFFFFFFFFFFFFFFF
+X87_UNNORMAL = 0x3FFF_0000000000000000  # clear integer bit: invalid on x87
+
+X87_F80_VALUES = (
+    X87_POS_ZERO,
+    X87_NEG_ZERO,
+    X87_POS_ONE,
+    X87_NEG_ONE,
+    X87_POS_HALF,
+    X87_POS_TWO,
+    X87_DENORMAL,
+    X87_POS_INF,
+    X87_NEG_INF,
+    X87_QUIET_NAN,
+    X87_SIGNALING_NAN,
+    X87_INDEFINITE,
+    X87_LARGEST_NORMAL,
+    X87_UNNORMAL,
+)
+
+# Control word: bit 6 is reserved-set, bits 0..5 mask IE/DE/ZE/OE/UE/PE,
+# bits 8..9 are precision control, bits 10..11 rounding control.
+X87_CONTROL_RESET = 0x037F
+X87_CONTROL_VALUES = (
+    0x037F,  # round nearest, 64-bit precision, all exceptions masked
+    0x077F,  # round down
+    0x0B7F,  # round up
+    0x0F7F,  # round toward zero
+    0x007F,  # 24-bit precision
+    0x027F,  # 53-bit precision
+    0x037E,  # invalid-operation exception unmasked
+    0x037B,  # zero-divide exception unmasked
+    0x0340,  # all exceptions unmasked
+)
+
+# Status word: TOP is bits 11..13; C0/C1/C2/C3 are bits 8, 9, 10 and 14. The
+# condition codes are preset non-zero so an implementation that fails to
+# overwrite them is caught rather than passing on a zeroed field.
+X87_STATUS_VALUES = (
+    0x0000,
+    0x0800,  # TOP=1
+    0x1800,  # TOP=3
+    0x3800,  # TOP=7
+    0x4700,  # C0..C3 preset, TOP=0
+    0x0001,  # IE already pending
+    0x0020,  # PE already pending
+)
+
+# Abridged FXSAVE tag byte, in physical-slot order: bit N set means R(N) holds
+# a value. Empty slots drive the stack underflow paths.
+X87_TAG_VALUES = (0x00, 0xFF, 0x0F, 0xAA)
+
 FLAG_VALUES = [
     0x0000,
     0x0001,
