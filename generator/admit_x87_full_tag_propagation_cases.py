@@ -20,7 +20,7 @@ if __package__ is None:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from db import insert_instruction, insert_test_case, open_db
-from generator.admit_x87_environment_restore_cases import (
+from generator.x87_images import (
     X87_TOPS,
     X87_URL,
     legacy_environment_image,

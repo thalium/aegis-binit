@@ -277,6 +277,13 @@ X87_TOPS = (0, 3, 7)
 # unreachable and is the half of the x87 exception model a full stack hides.
 X87_TAG_CLASSES = ("full", "empty")
 
+# Sentinel FIP/FDP/FOP seeds. Every non-control x87 instruction overwrites the
+# instruction pointer and opcode, and memory forms overwrite the data pointer,
+# so a result that still shows these values did not update them.
+X87_SEEDED_IP = 0x1111_2222
+X87_SEEDED_DP = 0x3333_4444
+X87_SEEDED_OPCODE = 0x0111
+
 # Mnemonics that decrement TOP before storing their result. The slot TOP moves
 # into must be empty, or the push raises stack overflow before doing anything
 # observable.
@@ -351,6 +358,45 @@ X87_IMAGE_TOKENS = frozenset(
 # recognised so they can be reported as skipped rather than silently truncated.
 X87_SCRATCH_ONLY_TOKENS = frozenset({"m80fp", "m80bcd", *X87_IMAGE_TOKENS})
 
+# Instructions that read a structured image out of memory. Their operand is a
+# whole encoded FPU state, so it is built rather than swept; everything else
+# with an image operand only writes one, and starts from plain fill.
+X87_IMAGE_LOADERS = frozenset({"FXRSTOR", "FRSTOR", "FLDENV", "FBLD", "FLD"})
+
+
+def _x87_image_values(token: str, op: str, top: int) -> tuple[str, ...]:
+    """The `scratch_memory` images seeded for one image operand."""
+    from generator import x87_images
+
+    if op.upper() not in X87_IMAGE_LOADERS:
+        # A store owns the structure it writes; the fill makes both what it
+        # overwrote and what it left alone visible.
+        return (x87_images.fill_image(),)
+    if token == "m80bcd":
+        return x87_images.bcd_images()
+    if token == "m80fp":
+        return tuple(x87_images.f80_image(value) for value in X87_F80_VALUES)
+    if token == "m512byte":
+        return tuple(x87_images.fxrstor_image(top, variant) for variant in (0, 1))
+    # The legacy environment images differ only in whether the 80-bit payload
+    # slots follow the 28-byte environment header.
+    payloads = token in {"m94byte", "m108byte"}
+    return tuple(
+        x87_images.legacy_environment_image(top, variant, payloads=payloads)
+        for variant in (0, 1)
+    )
+
+
+def _x87_image_variant(token: str, op: str, top: int) -> OperandVariant:
+    return OperandVariant(
+        asm=_memory_operand_text(token, f"[{MEMORY_BASE_REG}]"),
+        varying_fields=(
+            StateField("scratch_memory", _x87_image_values(token, op, top)),
+        ),
+        fixed_state={MEMORY_BASE_REG: TEST_MEMORY_ADDRESS},
+        is_memory=True,
+    )
+
 
 def _x87_memory_values(token: str) -> tuple[int, ...]:
     """Value pool seeded at the memory word for a typed x87 operand."""
@@ -407,7 +453,9 @@ def _encode_state(state: dict[str, int | str]) -> dict[str, int | str]:
 @dataclass(frozen=True)
 class StateField:
     name: str
-    values: tuple[int, ...]
+    # Image operands carry an already-encoded `scratch_memory` string; every
+    # other field is an integer the serializer encodes.
+    values: tuple[int, ...] | tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -711,8 +759,12 @@ def _operand_variants(
     memory_index: int | None = None,
     control_flow: bool = False,
     top: int = 0,
+    op: str = "",
 ) -> list[OperandVariant]:
     operand_state_values = CONTROL_FLOW_TARGET_VALUES if control_flow else state_values
+
+    if _is_x87_image(token) or token in {"m80fp", "m80bcd"}:
+        return [_x87_image_variant(token, op, top)]
 
     if _is_mmx_register(token):
         return [_mmx_variant(operand_index)]
@@ -845,7 +897,15 @@ def _x87_case_fixed_state(
         if op.upper() in X87_PUSH_MNEMONICS:
             # TOP decrements on push, so the slot it lands in must read empty.
             tag &= ~(1 << ((top + 7) & 7)) & 0xFF
-    state: dict[str, int] = {"x87_tag": tag}
+    # Seeding FIP/FDP/FOP costs no extra states - they are pinned, not swept -
+    # but it is what makes them appear in the captured result at all, so an
+    # instruction that fails to update them is finally observable.
+    state: dict[str, int] = {
+        "x87_tag": tag,
+        "x87_ip": X87_SEEDED_IP,
+        "x87_dp": X87_SEEDED_DP,
+        "x87_opcode": X87_SEEDED_OPCODE,
+    }
     if "x87_control" not in declared:
         # An instruction that declares the control word sweeps it instead: the
         # rounding and precision fields change what its result rounds to.
@@ -1196,6 +1256,7 @@ def _build_concrete_cases_for_top(
                 memory_index=current_memory_index,
                 control_flow=control_flow,
                 top=top,
+                op=op,
             )
         )
 

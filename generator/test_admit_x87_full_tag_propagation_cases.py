@@ -1,5 +1,5 @@
 from generator.admit_x87_full_tag_propagation_cases import full_tag_propagation_cases
-from generator.admit_x87_environment_restore_cases import SCRATCH_MEMORY_SIZE, X87_TOPS
+from generator.x87_images import SCRATCH_MEMORY_SIZE, X87_TOPS
 
 
 def test_full_tag_sequences_are_bounded_and_use_restore_images() -> None:

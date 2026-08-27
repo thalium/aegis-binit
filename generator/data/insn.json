@@ -981,6 +981,24 @@
     ],
     "value_pool": "x87"
   },
+  "FBLD": {
+    "args": [
+      [
+        "m80bcd"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fbld",
+    "value_pool": "x87"
+  },
+  "FBSTP": {
+    "args": [
+      [
+        "m80bcd"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fbstp",
+    "value_pool": "x87"
+  },
   "FCHS": {
     "args": [
       []
@@ -1376,6 +1394,9 @@
       ],
       [
         "m64fp"
+      ],
+      [
+        "m80fp"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fld",
@@ -1395,6 +1416,20 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fldcw",
+    "value_pool": "x87"
+  },
+  "FLDENV": {
+    "args": [
+      [
+        "m28byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fldenv",
+    "implicit_reads": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
     "value_pool": "x87"
   },
   "FLDL2E": {
@@ -1493,6 +1528,20 @@
     "url": "https://www.felixcloutier.com/x86/fnop",
     "value_pool": "x87"
   },
+  "FNSAVE": {
+    "args": [
+      [
+        "m108byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fsave:fnsave",
+    "implicit_writes": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
+    "value_pool": "x87"
+  },
   "FNSTCW": {
     "args": [
       [
@@ -1500,6 +1549,20 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fstcw:fnstcw",
+    "value_pool": "x87"
+  },
+  "FNSTENV": {
+    "args": [
+      [
+        "m28byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fstenv:fnstenv",
+    "implicit_writes": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
     "value_pool": "x87"
   },
   "FNSTSW": {
@@ -1555,6 +1618,34 @@
     "url": "https://www.felixcloutier.com/x86/frndint",
     "implicit_reads": [
       "x87_control"
+    ],
+    "value_pool": "x87"
+  },
+  "FRSTOR": {
+    "args": [
+      [
+        "m108byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/frstor",
+    "implicit_reads": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
+    "value_pool": "x87"
+  },
+  "FSAVE": {
+    "args": [
+      [
+        "m108byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fsave:fnsave",
+    "implicit_writes": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
     ],
     "value_pool": "x87"
   },
@@ -1625,6 +1716,20 @@
     "url": "https://www.felixcloutier.com/x86/fstcw:fnstcw",
     "value_pool": "x87"
   },
+  "FSTENV": {
+    "args": [
+      [
+        "m28byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fstenv:fnstenv",
+    "implicit_writes": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
+    "value_pool": "x87"
+  },
   "FSTP": {
     "args": [
       [
@@ -1635,6 +1740,9 @@
       ],
       [
         "m64fp"
+      ],
+      [
+        "m80fp"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fst:fstp",
@@ -1781,6 +1889,34 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fxch",
+    "value_pool": "x87"
+  },
+  "FXRSTOR": {
+    "args": [
+      [
+        "m512byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fxrstor",
+    "implicit_reads": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
+    "value_pool": "x87"
+  },
+  "FXSAVE": {
+    "args": [
+      [
+        "m512byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fxsave",
+    "implicit_writes": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
     "value_pool": "x87"
   },
   "FXTRACT": {

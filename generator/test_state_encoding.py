@@ -289,7 +289,11 @@ def test_x87_forms_never_put_an_f80_value_in_a_narrow_operand() -> None:
                 for field in case.varying_fields:
                     if field.name in m.X87_REGISTER_FIELDS:
                         continue
-                    assert max(field.values) <= m.MASK64, (name, form, field.name)
+                    # Image operands carry an encoded string, not a scalar.
+                    numeric = [v for v in field.values if isinstance(v, int)]
+                    if not numeric:
+                        continue
+                    assert max(numeric) <= m.MASK64, (name, form, field.name)
 
 
 def test_declaring_the_control_word_sweeps_it_instead_of_pinning_it() -> None:
