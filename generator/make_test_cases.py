@@ -732,9 +732,15 @@ def _operand_variants(
             # Every exceptional encoding must reach every addressing form: for
             # typed x87 memory the value class matters more than the address
             # arithmetic, so the pool is not round-robined across variants.
+            # For the same reason only a representative subset of addressing
+            # forms is emitted; the full matrix is covered by the GPR corpus.
             memory_batches = itertools.repeat(operand_state_values)
-        else:
-            memory_batches = iter(_memory_value_batches(operand_state_values))
+            return [
+                _absolute_memory_variant(token, memory_index, operand_state_values),
+                _base_memory_variant(token, memory_index, operand_state_values, 0),
+                _sib_memory_variant(token, memory_index, operand_state_values, 1, 0),
+            ]
+        memory_batches = iter(_memory_value_batches(operand_state_values))
         variants = [
             _absolute_memory_variant(token, memory_index, next(memory_batches)),
         ]
@@ -804,16 +810,56 @@ def _uses_x87_state(op: str, operand_tokens: list[str], value_pool: str) -> bool
 
 
 def _x87_case_fixed_state(op: str, top: int) -> dict[str, int]:
-    """The physical x87 file shared by every state of one concrete case."""
+    """The physical x87 file shared by every state of one concrete case.
+
+    Every physical slot is seeded, so an instruction that reads a logical slot
+    it was not given as an operand still reads a defined value, and one that
+    writes a slot it should not touch is caught.
+    """
     tag = 0xFF
     if op.upper() in X87_PUSH_MNEMONICS:
         # TOP decrements on push, so the slot it lands in must read as empty.
         tag &= ~(1 << ((top + 7) & 7)) & 0xFF
-    return {
+    state: dict[str, int] = {
         "x87_control": X87_CONTROL_RESET,
-        "x87_status": top << 11,
         "x87_tag": tag,
     }
+    for physical in range(8):
+        state[f"x87_r{physical}"] = X87_F80_VALUES[physical % len(X87_F80_VALUES)]
+    return state
+
+
+def _x87_status_values(top: int) -> tuple[int, ...]:
+    """Curated status words rebased onto this case's TOP.
+
+    TOP is fixed per case so operands resolve statically, but the rest of the
+    status word - the pending exception flags and the condition codes - still
+    varies, which is the only input `FNSTSW` and friends actually read.
+    """
+    return tuple(
+        dict.fromkeys(
+            (value & ~(7 << 11)) | (top << 11) for value in X87_STATUS_VALUES
+        )
+    )
+
+
+def _x87_implicit_slot_fields(operand_tokens: list[str], top: int) -> tuple[StateField, ...]:
+    """Sweeps the logical slots an x87 form reads without naming them.
+
+    The nullary mnemonics - FSQRT, FCHS, FPREM, FXCH and the rest - take both
+    operands implicitly from the top of the stack. A memory form takes its
+    second operand from memory, so only ST(0) is swept there; pairing the full
+    register sweep with the memory pool multiplies out for no added coverage.
+    """
+    if any(_is_x87_register(token) for token in operand_tokens):
+        return ()
+    logical_slots = (
+        (0,) if any(_supports_memory(token) for token in operand_tokens) else (0, 1)
+    )
+    return tuple(
+        StateField(f"x87_r{(top + logical) & 7}", X87_F80_VALUES)
+        for logical in logical_slots
+    )
 
 
 def _canonical_implicit_state_field(name: str) -> str:
@@ -905,6 +951,10 @@ def _implicit_fixed_state(
     fixed_state: dict[str, int | str] = {}
     if op.upper() == "XLATB":
         fixed_state["rbx"] = TEST_MEMORY_ADDRESS
+    if op.upper() in {"MASKMOVQ", "MASKMOVDQU"}:
+        # The selected bytes are stored to [RDI]; sweeping it would fault
+        # instead of exercising the mask.
+        fixed_state["rdi"] = TEST_MEMORY_ADDRESS
     string_memory_fields = _string_memory_fields(op)
     if "mem0_value" in string_memory_fields:
         fixed_state["rsi"] = TEST_STRING_SOURCE_ADDRESS
@@ -1109,6 +1159,13 @@ def _build_concrete_cases_for_top(
             for field in variant.varying_fields:
                 _merge_state_field(field_map, field)
             _merge_fixed_state(fixed_state, variant.fixed_state)
+
+        if _uses_x87_state(op, operand_tokens, value_pool):
+            _merge_state_field(
+                field_map, StateField("x87_status", _x87_status_values(top))
+            )
+            for slot_field in _x87_implicit_slot_fields(operand_tokens, top):
+                _merge_state_field(field_map, slot_field)
 
         for field in implicit_fields:
             if field.name in fixed_state:

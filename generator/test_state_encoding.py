@@ -178,7 +178,10 @@ def test_every_operand_of_a_case_shares_one_top() -> None:
     cases = m._build_concrete_cases("FADD", ["st", "sti"], value_pool="x87")
     assert len(cases) == len(m.X87_TOPS) * len(m.X87_STI_INDICES)
     for case in cases:
-        top = (case.fixed_state["x87_status"] >> 11) & 7
+        status = next(f for f in case.varying_fields if f.name == "x87_status")
+        tops = {(value >> 11) & 7 for value in status.values}
+        assert len(tops) == 1  # one rotation per case, whatever else varies
+        (top,) = tops
         slots = {f.name for f in case.varying_fields if f.name.startswith("x87_r")}
         assert f"x87_r{top}" in slots  # ST(0) is always the case's TOP slot
 
