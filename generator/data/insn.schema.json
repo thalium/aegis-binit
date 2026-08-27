@@ -93,6 +93,12 @@
           "type": "boolean"
         },
 
+        "value_pool": {
+          "description": "Curated operand value pool for this instruction. Omitted, operand values are drawn from the general-purpose register pool sized by operand arity. 'mmx' selects packed lane-boundary patterns; 'x87' selects raw 80-bit encodings covering zeroes, denormals, infinities and NaNs.",
+          "type": "string",
+          "enum": ["default", "mmx", "x87"]
+        },
+
         "undefined_flags": {
           "description": "Architectural flags that are undefined after executing the instruction.",
           "type": "array",

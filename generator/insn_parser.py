@@ -24,6 +24,7 @@ class InstructionSpec:
     implicit_writes: list[str]
     stack_read: bool
     stack_write: bool
+    value_pool: str
     undefined_flags: list[str]
     control_flow: bool
     source_key: str
@@ -137,6 +138,21 @@ def _validate_state_fields(fields: Any, path: str) -> list[str]:
     return parsed
 
 
+VALID_VALUE_POOLS = {"default", "mmx", "x87"}
+
+
+def _validate_value_pool(value: Any, path: str) -> str:
+    if value is None:
+        return "default"
+    _expect_type(value, str, path)
+    if value not in VALID_VALUE_POOLS:
+        raise ParseError(
+            f"{path}: unknown value pool '{value}'; "
+            f"expected one of {sorted(VALID_VALUE_POOLS)}"
+        )
+    return value
+
+
 def _validate_optional_bool(value: Any, path: str) -> bool:
     if value is None:
         return False
@@ -154,6 +170,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         "implicit_writes",
         "stack_read",
         "stack_write",
+        "value_pool",
         "undefined_flags",
         "control_flow",
     }
@@ -189,6 +206,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
     control_flow = _validate_optional_bool(
         spec.get("control_flow"), f"{path}.control_flow"
     )
+    value_pool = _validate_value_pool(spec.get("value_pool"), f"{path}.value_pool")
 
     return InstructionSpec(
         name=name,
@@ -198,6 +216,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         implicit_writes=implicit_writes,
         stack_read=stack_read,
         stack_write=stack_write,
+        value_pool=value_pool,
         undefined_flags=undefined_flags,
         control_flow=control_flow,
         source_key=name,
@@ -262,6 +281,7 @@ def parse_instruction_json(
                 implicit_writes=base_spec.implicit_writes,
                 stack_read=base_spec.stack_read,
                 stack_write=base_spec.stack_write,
+                value_pool=base_spec.value_pool,
                 undefined_flags=base_spec.undefined_flags,
                 control_flow=base_spec.control_flow,
                 source_key=key,

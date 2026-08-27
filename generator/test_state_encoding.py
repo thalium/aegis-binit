@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from generator import make_test_cases as m
+from generator.insn_parser import ParseError, _validate_value_pool
 
 
 def test_mmx_pool_exercises_lane_boundaries() -> None:
@@ -138,3 +139,10 @@ def test_x87_and_mmx_field_names_survive_canonicalization() -> None:
     # GPR aliasing is unaffected.
     assert m._canonical_implicit_state_field("eax") == "rax"
     assert m._canonical_implicit_state_field("eflags") == "flag"
+
+
+def test_value_pool_validation() -> None:
+    assert _validate_value_pool(None, "$.X.value_pool") == "default"
+    assert _validate_value_pool("mmx", "$.X.value_pool") == "mmx"
+    with pytest.raises(ParseError):
+        _validate_value_pool("sse", "$.X.value_pool")
