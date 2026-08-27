@@ -1021,6 +1021,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
     "value_pool": "x87"
   },
   "FCMOVBE": {
@@ -1031,6 +1034,22 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
+    "value_pool": "x87"
+  },
+  "FCMOVE": {
+    "args": [
+      [
+        "st",
+        "sti"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
     "value_pool": "x87"
   },
   "FCMOVNB": {
@@ -1041,6 +1060,48 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
+    "value_pool": "x87"
+  },
+  "FCMOVNBE": {
+    "args": [
+      [
+        "st",
+        "sti"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
+    "value_pool": "x87"
+  },
+  "FCMOVNE": {
+    "args": [
+      [
+        "st",
+        "sti"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
+    "value_pool": "x87"
+  },
+  "FCMOVNU": {
+    "args": [
+      [
+        "st",
+        "sti"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
     "value_pool": "x87"
   },
   "FCMOVU": {
@@ -1051,6 +1112,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcmovcc",
+    "implicit_reads": [
+      "flag"
+    ],
     "value_pool": "x87"
   },
   "FCOM": {
@@ -1068,6 +1132,19 @@
     "url": "https://www.felixcloutier.com/x86/fcom:fcomp:fcompp",
     "value_pool": "x87"
   },
+  "FCOMI": {
+    "args": [
+      [
+        "st",
+        "sti"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fcomi:fcomip:fucomi:fucomip",
+    "implicit_writes": [
+      "flag"
+    ],
+    "value_pool": "x87"
+  },
   "FCOMIP": {
     "args": [
       [
@@ -1076,6 +1153,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcomi:fcomip:fucomi:fucomip",
+    "implicit_writes": [
+      "flag"
+    ],
     "value_pool": "x87"
   },
   "FCOMP": {
@@ -1851,6 +1931,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcomi:fcomip:fucomi:fucomip",
+    "implicit_writes": [
+      "flag"
+    ],
     "value_pool": "x87"
   },
   "FUCOMIP": {
@@ -1861,6 +1944,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcomi:fcomip:fucomi:fucomip",
+    "implicit_writes": [
+      "flag"
+    ],
     "value_pool": "x87"
   },
   "FUCOMP": {
@@ -2374,6 +2460,16 @@
     "url": "https://www.felixcloutier.com/x86/movd:movq",
     "value_pool": "mmx"
   },
+  "MOVNTQ": {
+    "args": [
+      [
+        "m64",
+        "mm"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/movntq",
+    "value_pool": "mmx"
+  },
   "MOVQ": {
     "args": [
       [
@@ -2666,11 +2762,57 @@
     ],
     "url": "https://www.felixcloutier.com/x86/outs:outsb:outsw:outsd"
   },
+  "PABSB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pabsb:pabsw:pabsd:pabsq",
+    "value_pool": "mmx"
+  },
+  "PABSD": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pabsb:pabsw:pabsd:pabsq",
+    "value_pool": "mmx"
+  },
+  "PABSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pabsb:pabsw:pabsd:pabsq",
+    "value_pool": "mmx"
+  },
   "PACKSSDW": {
     "args": [
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/packsswb:packssdw",
@@ -2681,6 +2823,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/packsswb:packssdw",
@@ -2691,6 +2837,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/packuswb",
@@ -2701,6 +2851,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq",
@@ -2711,6 +2865,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq",
@@ -2721,6 +2879,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq",
@@ -2731,9 +2893,55 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/paddsb:paddsw",
+    "value_pool": "mmx"
+  },
+  "PADDSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/paddsb:paddsw",
+    "value_pool": "mmx"
+  },
+  "PADDUSB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/paddusb:paddusw",
+    "value_pool": "mmx"
+  },
+  "PADDUSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/paddusb:paddusw",
     "value_pool": "mmx"
   },
   "PADDW": {
@@ -2741,9 +2949,29 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq",
+    "value_pool": "mmx"
+  },
+  "PALIGNR": {
+    "args": [
+      [
+        "mm",
+        "mm",
+        "imm8"
+      ],
+      [
+        "mm",
+        "m64",
+        "imm8"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/palignr",
     "value_pool": "mmx"
   },
   "PAND": {
@@ -2751,6 +2979,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pand",
@@ -2761,6 +2993,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pandn",
@@ -2777,6 +3013,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pavgb:pavgw",
@@ -2787,6 +3027,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pavgb:pavgw",
@@ -2797,6 +3041,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pcmpeqb:pcmpeqw:pcmpeqd",
@@ -2807,6 +3055,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pcmpeqb:pcmpeqw:pcmpeqd",
@@ -2817,6 +3069,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pcmpeqb:pcmpeqw:pcmpeqd",
@@ -2827,6 +3083,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pcmpgtb:pcmpgtw:pcmpgtd",
@@ -2837,6 +3097,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pcmpgtb:pcmpgtw:pcmpgtd",
@@ -2847,6 +3111,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pcmpgtb:pcmpgtw:pcmpgtd",
@@ -2882,14 +3150,223 @@
     ],
     "url": "https://www.felixcloutier.com/x86/pext"
   },
+  "PEXTRW": {
+    "args": [
+      [
+        "r32",
+        "mm",
+        "imm8"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pextrw",
+    "value_pool": "mmx"
+  },
+  "PHADDD": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/phaddw:phaddd",
+    "value_pool": "mmx"
+  },
+  "PHADDSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/phaddsw",
+    "value_pool": "mmx"
+  },
+  "PHADDW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/phaddw:phaddd",
+    "value_pool": "mmx"
+  },
+  "PHSUBD": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/phsubw:phsubd",
+    "value_pool": "mmx"
+  },
+  "PHSUBSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/phsubsw",
+    "value_pool": "mmx"
+  },
+  "PHSUBW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/phsubw:phsubd",
+    "value_pool": "mmx"
+  },
+  "PINSRW": {
+    "args": [
+      [
+        "mm",
+        "r32",
+        "imm8"
+      ],
+      [
+        "mm",
+        "m16",
+        "imm8"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pinsrw",
+    "value_pool": "mmx"
+  },
+  "PMADDUBSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pmaddubsw",
+    "value_pool": "mmx"
+  },
   "PMADDWD": {
     "args": [
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pmaddwd",
+    "value_pool": "mmx"
+  },
+  "PMAXSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pmaxsw",
+    "value_pool": "mmx"
+  },
+  "PMAXUB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pmaxub",
+    "value_pool": "mmx"
+  },
+  "PMINSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pminsw",
+    "value_pool": "mmx"
+  },
+  "PMINUB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pminub",
+    "value_pool": "mmx"
+  },
+  "PMOVMSKB": {
+    "args": [
+      [
+        "r32",
+        "mm"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pmovmskb",
+    "value_pool": "mmx"
+  },
+  "PMULHRSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pmulhrsw",
     "value_pool": "mmx"
   },
   "PMULHUW": {
@@ -2897,6 +3374,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pmulhuw",
@@ -2907,6 +3388,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pmulhw",
@@ -2917,9 +3402,27 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pmullw",
+    "value_pool": "mmx"
+  },
+  "PMULUDQ": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pmuludq",
     "value_pool": "mmx"
   },
   "POP": {
@@ -2985,6 +3488,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/por",
@@ -3027,9 +3534,85 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psadbw",
+    "value_pool": "mmx"
+  },
+  "PSHUFB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pshufb",
+    "value_pool": "mmx"
+  },
+  "PSHUFW": {
+    "args": [
+      [
+        "mm",
+        "mm",
+        "imm8"
+      ],
+      [
+        "mm",
+        "m64",
+        "imm8"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/pshufw",
+    "value_pool": "mmx"
+  },
+  "PSIGNB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/psignb:psignw:psignd",
+    "value_pool": "mmx"
+  },
+  "PSIGND": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/psignb:psignw:psignd",
+    "value_pool": "mmx"
+  },
+  "PSIGNW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/psignb:psignw:psignd",
     "value_pool": "mmx"
   },
   "PSLLD": {
@@ -3041,6 +3624,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psllw:pslld:psllq",
@@ -3055,6 +3642,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psllw:pslld:psllq",
@@ -3069,6 +3660,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psllw:pslld:psllq",
@@ -3083,6 +3678,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psraw:psrad",
@@ -3097,6 +3696,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psraw:psrad",
@@ -3111,6 +3714,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psrlw:psrld:psrlq",
@@ -3125,6 +3732,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psrlw:psrld:psrlq",
@@ -3139,6 +3750,10 @@
       [
         "mm",
         "imm8"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psrlw:psrld:psrlq",
@@ -3149,6 +3764,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd",
@@ -3159,9 +3778,69 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd",
+    "value_pool": "mmx"
+  },
+  "PSUBQ": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd:psubq",
+    "value_pool": "mmx"
+  },
+  "PSUBSB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/psubsb:psubsw",
+    "value_pool": "mmx"
+  },
+  "PSUBSW": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/psubsb:psubsw",
+    "value_pool": "mmx"
+  },
+  "PSUBUSB": {
+    "args": [
+      [
+        "mm",
+        "mm"
+      ],
+      [
+        "mm",
+        "m64"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/psubusb:psubusw",
     "value_pool": "mmx"
   },
   "PSUBUSW": {
@@ -3169,6 +3848,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psubusb:psubusw",
@@ -3179,6 +3862,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd",
@@ -3189,6 +3876,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/punpckhbw:punpckhwd:punpckhdq:punpckhqdq",
@@ -3199,6 +3890,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/punpckhbw:punpckhwd:punpckhdq:punpckhqdq",
@@ -3209,6 +3904,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/punpckhbw:punpckhwd:punpckhdq:punpckhqdq",
@@ -3219,6 +3918,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/punpcklbw:punpcklwd:punpckldq:punpcklqdq",
@@ -3229,6 +3932,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/punpcklbw:punpcklwd:punpckldq:punpcklqdq",
@@ -3239,6 +3946,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/punpcklbw:punpcklwd:punpckldq:punpcklqdq",
@@ -3296,6 +4007,10 @@
       [
         "mm",
         "mm"
+      ],
+      [
+        "mm",
+        "m64"
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/pxor",
