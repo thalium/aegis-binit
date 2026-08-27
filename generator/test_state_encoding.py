@@ -290,3 +290,25 @@ def test_x87_forms_never_put_an_f80_value_in_a_narrow_operand() -> None:
                     if field.name in m.X87_REGISTER_FIELDS:
                         continue
                     assert max(field.values) <= m.MASK64, (name, form, field.name)
+
+
+def test_declaring_the_control_word_sweeps_it_instead_of_pinning_it() -> None:
+    pinned = m._build_concrete_cases("FXCH", [], value_pool="x87")
+    assert all(c.fixed_state["x87_control"] == m.X87_CONTROL_RESET for c in pinned)
+
+    swept = m._build_concrete_cases("FDIV", ["st", "sti"], ["x87_control"], [],
+                                    value_pool="x87")
+    for case in swept:
+        assert "x87_control" not in case.fixed_state
+        field = next(f for f in case.varying_fields if f.name == "x87_control")
+        assert field.values == m.X87_CONTROL_VALUES
+
+
+def test_rounding_sensitive_instructions_declare_the_control_word() -> None:
+    from generator.insn_parser import parse_instruction_json
+
+    db = parse_instruction_json("generator/data/insn.json")
+    # Rounding and precision control change what these results round to; a
+    # single pinned control word would never exercise that.
+    for name in ("FADD", "FDIV", "FMUL", "FSQRT", "FRNDINT", "FIST", "FSTP"):
+        assert "x87_control" in db.instructions[name].implicit_reads, name

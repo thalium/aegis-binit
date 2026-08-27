@@ -936,6 +936,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/f2xm1",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FABS": {
@@ -963,6 +966,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fadd:faddp:fiadd",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FADDP": {
@@ -970,6 +976,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fadd:faddp:fiadd",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FCHS": {
@@ -1070,6 +1079,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fcos",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FDECSTP": {
@@ -1097,6 +1109,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fdiv:fdivp:fidiv",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FDIVP": {
@@ -1104,6 +1119,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fdiv:fdivp:fidiv",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FDIVR": {
@@ -1124,6 +1142,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fdivr:fdivrp:fidivr",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FDIVRP": {
@@ -1131,6 +1152,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fdivr:fdivrp:fidivr",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FFREE": {
@@ -1161,6 +1185,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fadd:faddp:fiadd",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FICOM": {
@@ -1197,6 +1224,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fdiv:fdivp:fidiv",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FIDIVR": {
@@ -1209,6 +1239,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fdivr:fdivrp:fidivr",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FILD": {
@@ -1236,6 +1269,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fmul:fmulp:fimul",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FINCSTP": {
@@ -1262,6 +1298,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fist:fistp",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FISTP": {
@@ -1277,6 +1316,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fist:fistp",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FISTTP": {
@@ -1304,6 +1346,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fsub:fsubp:fisub",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FISUBR": {
@@ -1316,6 +1361,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fsubr:fsubrp:fisubr",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FLD": {
@@ -1409,6 +1457,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fmul:fmulp:fimul",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FMULP": {
@@ -1416,6 +1467,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fmul:fmulp:fimul",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FNCLEX": {
@@ -1465,6 +1519,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fpatan",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FPREM": {
@@ -1486,6 +1543,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fptan",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FRNDINT": {
@@ -1493,6 +1553,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/frndint",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSCALE": {
@@ -1500,6 +1563,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fscale",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSIN": {
@@ -1507,6 +1573,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fsin",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSINCOS": {
@@ -1514,6 +1583,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fsincos",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSQRT": {
@@ -1521,6 +1593,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fsqrt",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FST": {
@@ -1536,6 +1611,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fst:fstp",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSTCW": {
@@ -1560,6 +1638,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fst:fstp",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSTSW": {
@@ -1592,6 +1673,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fsub:fsubp:fisub",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSUBP": {
@@ -1599,6 +1683,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fsub:fsubp:fisub",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSUBR": {
@@ -1619,6 +1706,9 @@
       ]
     ],
     "url": "https://www.felixcloutier.com/x86/fsubr:fsubrp:fisubr",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FSUBRP": {
@@ -1626,6 +1716,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fsubr:fsubrp:fisubr",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FTST": {
@@ -1702,6 +1795,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fyl2x",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "FYL2XP1": {
@@ -1709,6 +1805,9 @@
       []
     ],
     "url": "https://www.felixcloutier.com/x86/fyl2xp1",
+    "implicit_reads": [
+      "x87_control"
+    ],
     "value_pool": "x87"
   },
   "IDIV": {

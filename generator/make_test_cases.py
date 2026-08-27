@@ -826,7 +826,9 @@ def _uses_x87_state(op: str, operand_tokens: list[str], value_pool: str) -> bool
     )
 
 
-def _x87_case_fixed_state(op: str, top: int, tag_class: str) -> dict[str, int]:
+def _x87_case_fixed_state(
+    op: str, top: int, tag_class: str, declared: frozenset[str] = frozenset()
+) -> dict[str, int]:
     """The physical x87 file shared by every state of one concrete case.
 
     Every physical slot is seeded, so an instruction that reads a logical slot
@@ -843,10 +845,11 @@ def _x87_case_fixed_state(op: str, top: int, tag_class: str) -> dict[str, int]:
         if op.upper() in X87_PUSH_MNEMONICS:
             # TOP decrements on push, so the slot it lands in must read empty.
             tag &= ~(1 << ((top + 7) & 7)) & 0xFF
-    state: dict[str, int] = {
-        "x87_control": X87_CONTROL_RESET,
-        "x87_tag": tag,
-    }
+    state: dict[str, int] = {"x87_tag": tag}
+    if "x87_control" not in declared:
+        # An instruction that declares the control word sweeps it instead: the
+        # rounding and precision fields change what its result rounds to.
+        state["x87_control"] = X87_CONTROL_RESET
     for physical in range(8):
         state[f"x87_r{physical}"] = X87_F80_VALUES[physical % len(X87_F80_VALUES)]
     return state
@@ -1241,8 +1244,12 @@ def _build_concrete_cases_for_top(
             implicit_writes or (),
         )
         if _uses_x87_state(op, operand_tokens, value_pool):
+            declared = frozenset(
+                _canonical_implicit_state_field(name)
+                for name in [*(implicit_reads or ()), *(implicit_writes or ())]
+            )
             _merge_fixed_state(
-                fixed_state, _x87_case_fixed_state(op, top, tag_class)
+                fixed_state, _x87_case_fixed_state(op, top, tag_class, declared)
             )
 
         for operand_index, variant in enumerate(chosen_variants):
