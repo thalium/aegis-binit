@@ -100,3 +100,41 @@ def test_general_purpose_generation_is_unchanged() -> None:
     states = m._build_initial_states(case)
     assert len(states) == 2592
     assert states[0] == {"rax": 0, "rbx": 0, "flag": 0}
+
+
+def test_x87_control_and_status_use_curated_pools_not_register_magnitudes() -> None:
+    fields = {
+        f.name: f
+        for f in m._implicit_state_fields(
+            ["x87_control"],
+            ["x87_status", "x87_tag"],
+            stack_memory=False,
+            string_memory=False,
+            state_values=tuple(m.REG_VALUES),
+            flag_values=tuple(m.FLAG_VALUES),
+        )
+    }
+    assert fields["x87_control"].values == m.X87_CONTROL_VALUES
+    assert fields["x87_status"].values == m.X87_STATUS_VALUES
+    assert fields["x87_tag"].values == m.X87_TAG_VALUES
+
+
+def test_x87_pointer_fields_fall_through_to_the_general_pool() -> None:
+    # FIP/FDP are address magnitudes, not bit-fields, so they are not curated.
+    (field,) = m._implicit_state_fields(
+        ["x87_ip"],
+        [],
+        stack_memory=False,
+        string_memory=False,
+        state_values=tuple(m.REG_VALUES),
+        flag_values=tuple(m.FLAG_VALUES),
+    )
+    assert field.values == tuple(m.REG_VALUES)
+
+
+def test_x87_and_mmx_field_names_survive_canonicalization() -> None:
+    for name in ["x87_control", "x87_r0", "x87_ip", "x87_opcode", "mm0", "mm7"]:
+        assert m._canonical_implicit_state_field(name) == name
+    # GPR aliasing is unaffected.
+    assert m._canonical_implicit_state_field("eax") == "rax"
+    assert m._canonical_implicit_state_field("eflags") == "flag"

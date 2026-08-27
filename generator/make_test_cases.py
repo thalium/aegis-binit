@@ -588,10 +588,40 @@ def _operand_variants(
     raise ValueError(f"unsupported operand token: {token}")
 
 
+# State fields that carry their own curated value pool rather than being
+# filled from the arity-derived register pool. `flag` established the pattern:
+# the values are semantically chosen bit patterns, not magnitudes.
+LOGICAL_FIELD_VALUES: dict[str, tuple[int, ...]] = {
+    "x87_control": X87_CONTROL_VALUES,
+    "x87_status": X87_STATUS_VALUES,
+    "x87_tag": X87_TAG_VALUES,
+    **{name: X87_F80_VALUES for name in sorted(X87_REGISTER_FIELDS)},
+    **{f"mm{index}": MMX_VALUES for index in range(8)},
+}
+
+# Fields transported by name, which neither alias a GPR nor need width
+# normalization.
+NON_REGISTER_STATE_FIELDS = frozenset(
+    {
+        "x87_control",
+        "x87_status",
+        "x87_tag",
+        "x87_top",
+        "x87_opcode",
+        "x87_ip",
+        "x87_dp",
+        *X87_REGISTER_FIELDS,
+        *(f"mm{index}" for index in range(8)),
+    }
+)
+
+
 def _canonical_implicit_state_field(name: str) -> str:
     normalized = name.lower()
     if normalized in {"flag", "flags", "eflags", "rflags"}:
         return "flag"
+    if normalized in NON_REGISTER_STATE_FIELDS:
+        return normalized
     return _parent_register(normalized)
 
 
@@ -631,6 +661,10 @@ def _implicit_state_fields(
         field_name = _canonical_implicit_state_field(name)
         if field_name == "flag":
             fields[field_name] = StateField(field_name, flag_values)
+        elif field_name in LOGICAL_FIELD_VALUES:
+            fields[field_name] = StateField(
+                field_name, LOGICAL_FIELD_VALUES[field_name]
+            )
         elif string_memory and field_name in {"rsi", "rdi"}:
             # String pointers are fixed to the two independently seeded words.
             continue
