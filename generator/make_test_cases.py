@@ -649,12 +649,132 @@ def _memory_value_batches(state_values: tuple[int, ...]) -> tuple[tuple[int, ...
     )
 
 
-def _base_register_value_for_displacement(displacement: int) -> int:
-    return (TEST_MEMORY_ADDRESS - displacement) & MASK64
+def _base_register_value_for_displacement(
+    displacement: int, target: int = TEST_MEMORY_ADDRESS
+) -> int:
+    return (target - displacement) & MASK64
 
 
-def _sib_base_register_value(scale: int, displacement: int) -> int:
-    return (TEST_MEMORY_ADDRESS - MEMORY_INDEX_VALUE * scale - displacement) & MASK64
+def _sib_base_register_value(
+    scale: int, displacement: int, target: int = TEST_MEMORY_ADDRESS
+) -> int:
+    return (target - MEMORY_INDEX_VALUE * scale - displacement) & MASK64
+
+
+# BT/BTC/BTR/BTS with a memory destination and a *register* bit index address
+# the byte at `base + (index s>> 3)`. The swept index pool reaches +-255, so the
+# access ranges over 64 bytes either side of the operand - far outside the
+# 8-byte `mem0_value` word. Seeding only that word made every such state diverge
+# on memory the fixture never modelled, which the replay harness had to classify
+# as a fixture limitation rather than a lifter result. These forms therefore use
+# the 512-byte `scratch_memory` transport instead, with the operand placed at the
+# centre of the window so the whole reachable range is seeded and compared.
+BIT_INDEX_OPS = frozenset({"BT", "BTC", "BTR", "BTS"})
+
+# Offset of the operand within the scratch window. The reachable range is
+# +-(255 >> 3) = +-31 bytes around the operand, plus the operand's own 8 bytes.
+BIT_INDEX_OPERAND_OFFSET = 256
+
+BIT_INDEX_ADDRESS = TEST_MEMORY_ADDRESS + BIT_INDEX_OPERAND_OFFSET
+
+
+def _bit_index_images() -> tuple[str, ...]:
+    """Two complementary fills, so every bit position is tested set and clear."""
+    from generator.x87_images import SCRATCH_MEMORY_SIZE
+
+    return tuple(
+        bytes([fill] * SCRATCH_MEMORY_SIZE).hex() for fill in (0xA5, 0x5A)
+    )
+
+
+# The reachable byte offset is `index s>> 3`, so the seeded window bounds the
+# index: +-31 bytes is +-255 bits. Wider magnitudes from the general pool would
+# address megabytes away and can never be modelled. Nothing is lost by dropping
+# them - against a *register* destination the index is masked to the operand
+# width, and the retained band already covers every masked residue.
+BIT_INDEX_LIMIT = 255
+
+
+def _bit_index_values(state_values: tuple[int, ...]) -> tuple[int, ...]:
+    """The index pool for a bit-index instruction, bounded to the window."""
+    return tuple(
+        value
+        for value in state_values
+        if abs(value if value < (1 << 63) else value - (1 << 64))
+        <= BIT_INDEX_LIMIT + 1
+    )
+
+
+def _is_bit_index_register(
+    op: str, operand_tokens: list[str], operand_index: int
+) -> bool:
+    """True for the index operand of a bit-index instruction."""
+    if op.upper() not in BIT_INDEX_OPS:
+        return False
+    return operand_index == 1 and len(operand_tokens) == 2
+
+
+def _is_bit_index_memory_operand(
+    op: str, operand_tokens: list[str], operand_index: int
+) -> bool:
+    """True for the destination of a bit-index instruction whose index is a
+    register. An `imm8` index is masked to the operand width by the hardware, so
+    it never leaves the operand and the plain `mem0_value` transport suffices."""
+    if op.upper() not in BIT_INDEX_OPS:
+        return False
+    if operand_index != 0 or len(operand_tokens) != 2:
+        return False
+    return not operand_tokens[1].startswith("imm")
+
+
+def _bit_index_memory_variants(token: str) -> list[OperandVariant]:
+    """The addressing forms for a bit-index memory operand, scratch-backed."""
+    images = _bit_index_images()
+    variants = [
+        OperandVariant(
+            asm=_memory_operand_text(token, f"[{hex(BIT_INDEX_ADDRESS)}]"),
+            varying_fields=(StateField("scratch_memory", images),),
+            is_memory=True,
+        )
+    ]
+    for displacement in BASE_DISPLACEMENTS:
+        variants.append(
+            OperandVariant(
+                asm=_memory_operand_text(
+                    token,
+                    f"[{MEMORY_BASE_REG} {_format_memory_displacement(displacement)}]",
+                ),
+                varying_fields=(StateField("scratch_memory", images),),
+                fixed_state={
+                    MEMORY_BASE_REG: _base_register_value_for_displacement(
+                        displacement, BIT_INDEX_ADDRESS
+                    ),
+                },
+                is_memory=True,
+            )
+        )
+    for scale in SIB_SCALES:
+        for displacement in SIB_DISPLACEMENTS:
+            variants.append(
+                OperandVariant(
+                    asm=_memory_operand_text(
+                        token,
+                        (
+                            f"[{MEMORY_BASE_REG} + {MEMORY_INDEX_REG} * {scale} "
+                            f"{_format_memory_displacement(displacement)}]"
+                        ),
+                    ),
+                    varying_fields=(StateField("scratch_memory", images),),
+                    fixed_state={
+                        MEMORY_BASE_REG: _sib_base_register_value(
+                            scale, displacement, BIT_INDEX_ADDRESS
+                        ),
+                        MEMORY_INDEX_REG: MEMORY_INDEX_VALUE,
+                    },
+                    is_memory=True,
+                )
+            )
+    return variants
 
 
 def _absolute_memory_variant(
@@ -760,8 +880,12 @@ def _operand_variants(
     control_flow: bool = False,
     top: int = 0,
     op: str = "",
+    bit_index_memory: bool = False,
+    bit_index_register: bool = False,
 ) -> list[OperandVariant]:
     operand_state_values = CONTROL_FLOW_TARGET_VALUES if control_flow else state_values
+    if bit_index_register:
+        operand_state_values = _bit_index_values(operand_state_values)
 
     if _is_x87_image(token) or token in {"m80fp", "m80bcd"}:
         return [_x87_image_variant(token, op, top)]
@@ -797,6 +921,11 @@ def _operand_variants(
     if _supports_memory(token):
         if memory_index is None:
             raise ValueError(f"memory index required for {token}")
+        if bit_index_memory:
+            register = _register_variant(
+                f"r{token[3:]}", operand_index, operand_state_values
+            )
+            return [register, *_bit_index_memory_variants(token)]
         if _is_x87_memory(token):
             # Every exceptional encoding must reach every addressing form: for
             # typed x87 memory the value class matters more than the address
@@ -1257,6 +1386,13 @@ def _build_concrete_cases_for_top(
                 control_flow=control_flow,
                 top=top,
                 op=op,
+                bit_index_memory=(
+                    current_memory_index is not None
+                    and _is_bit_index_memory_operand(op, operand_tokens, operand_index)
+                ),
+                bit_index_register=_is_bit_index_register(
+                    op, operand_tokens, operand_index
+                ),
             )
         )
 
