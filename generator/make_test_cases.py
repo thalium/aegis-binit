@@ -265,7 +265,10 @@ MMX_REGISTERS = ("mm0", "mm1", "mm2", "mm3")
 
 # x87 operands. `st` is always ST(0); `sti` is a non-zero logical slot, which
 # resolves to a physical `x87_rN` field once TOP is fixed for the case.
-X87_STI_INDICES = (1, 2, 3)
+# Every slot is swept: the register-operand forms encode the index in the
+# opcode's low three bits, so a spec has a separate constructor per slot and a
+# narrower sweep leaves most of them unreached.
+X87_STI_INDICES = (1, 2, 3, 4, 5, 6, 7)
 
 # TOP is hoisted to the case level rather than swept as a state field, so that
 # every operand of one case resolves against the same physical rotation. 7 is

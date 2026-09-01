@@ -157,21 +157,23 @@ def test_value_pool_validation() -> None:
 def test_sti_resolves_against_the_case_top() -> None:
     # TOP is fixed per case, so ST(i) maps to a static physical slot.
     variants = m._operand_variants("sti", 1, (), top=3)
-    assert [v.asm for v in variants] == ["st(1)", "st(2)", "st(3)"]
+    assert [v.asm for v in variants] == [f"st({i})" for i in range(1, 8)]
     assert [v.varying_fields[0].name for v in variants] == [
-        "x87_r4",
-        "x87_r5",
-        "x87_r6",
+        f"x87_r{(3 + i) & 7}" for i in range(1, 8)
     ]
     # And the physical file wraps at TOP=7.
     (variant,) = m._operand_variants("st", 0, (), top=7)
     assert variant.varying_fields[0].name == "x87_r7"
     variants = m._operand_variants("sti", 1, (), top=7)
     assert [v.varying_fields[0].name for v in variants] == [
-        "x87_r0",
-        "x87_r1",
-        "x87_r2",
+        f"x87_r{(7 + i) & 7}" for i in range(1, 8)
     ]
+
+
+def test_every_st_slot_is_swept() -> None:
+    """The register forms encode the slot in the opcode, so each slot is its
+    own constructor: sweeping a subset leaves the rest of them unreached."""
+    assert m.X87_STI_INDICES == (1, 2, 3, 4, 5, 6, 7)
 
 
 def test_every_operand_of_a_case_shares_one_top() -> None:
