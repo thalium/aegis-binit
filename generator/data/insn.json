@@ -973,7 +973,11 @@
   },
   "FADDP": {
     "args": [
-      []
+      [],
+      [
+        "sti",
+        "st"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fadd:faddp:fiadd",
     "implicit_reads": [
@@ -1160,7 +1164,16 @@
   },
   "FCOMP": {
     "args": [
-      []
+      [],
+      [
+        "sti"
+      ],
+      [
+        "m32fp"
+      ],
+      [
+        "m64fp"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fcom:fcomp:fcompp",
     "value_pool": "x87"
@@ -1214,7 +1227,11 @@
   },
   "FDIVP": {
     "args": [
-      []
+      [],
+      [
+        "sti",
+        "st"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fdiv:fdivp:fidiv",
     "implicit_reads": [
@@ -1247,7 +1264,11 @@
   },
   "FDIVRP": {
     "args": [
-      []
+      [],
+      [
+        "sti",
+        "st"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fdivr:fdivrp:fidivr",
     "implicit_reads": [
@@ -1579,7 +1600,11 @@
   },
   "FMULP": {
     "args": [
-      []
+      [],
+      [
+        "sti",
+        "st"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fmul:fmulp:fimul",
     "implicit_reads": [
@@ -1868,7 +1893,11 @@
   },
   "FSUBP": {
     "args": [
-      []
+      [],
+      [
+        "sti",
+        "st"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fsub:fsubp:fisub",
     "implicit_reads": [
@@ -1901,7 +1930,11 @@
   },
   "FSUBRP": {
     "args": [
-      []
+      [],
+      [
+        "sti",
+        "st"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fsubr:fsubrp:fisubr",
     "implicit_reads": [
@@ -1918,7 +1951,10 @@
   },
   "FUCOM": {
     "args": [
-      []
+      [],
+      [
+        "sti"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fucom:fucomp:fucompp",
     "value_pool": "x87"
@@ -1951,7 +1987,10 @@
   },
   "FUCOMP": {
     "args": [
-      []
+      [],
+      [
+        "sti"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fucom:fucomp:fucompp",
     "value_pool": "x87"
@@ -1972,7 +2011,10 @@
   },
   "FXCH": {
     "args": [
-      []
+      [],
+      [
+        "sti"
+      ]
     ],
     "url": "https://www.felixcloutier.com/x86/fxch",
     "value_pool": "x87"
@@ -1991,7 +2033,35 @@
     ],
     "value_pool": "x87"
   },
+  "FXRSTOR64": {
+    "args": [
+      [
+        "m512byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fxrstor",
+    "implicit_reads": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
+    "value_pool": "x87"
+  },
   "FXSAVE": {
+    "args": [
+      [
+        "m512byte"
+      ]
+    ],
+    "url": "https://www.felixcloutier.com/x86/fxsave",
+    "implicit_writes": [
+      "x87_ip",
+      "x87_dp",
+      "x87_opcode"
+    ],
+    "value_pool": "x87"
+  },
+  "FXSAVE64": {
     "args": [
       [
         "m512byte"
