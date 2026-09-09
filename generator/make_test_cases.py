@@ -1471,6 +1471,13 @@ def _string_memory_fields(op: str) -> tuple[str, ...]:
     return ()
 
 
+def _xlat_table_image() -> str:
+    """A 512-byte table whose byte at offset `i` is `(37 * i + 11) & 0xff`."""
+    from generator.x87_images import SCRATCH_MEMORY_SIZE
+
+    return bytes((37 * i + 11) & 0xFF for i in range(SCRATCH_MEMORY_SIZE)).hex()
+
+
 def _implicit_fixed_state(
     op: str,
     implicit_reads: list[str],
@@ -1478,7 +1485,11 @@ def _implicit_fixed_state(
 ) -> dict[str, int | str]:
     fixed_state: dict[str, int | str] = {}
     if op.upper() == "XLATB":
+        # The table lookup reads `[RBX + AL]`, up to 255 bytes past RBX, so the
+        # whole 512-byte scratch window is seeded, with a distinct byte at every
+        # offset so the loaded value identifies the offset that was read.
         fixed_state["rbx"] = TEST_MEMORY_ADDRESS
+        fixed_state["scratch_memory"] = _xlat_table_image()
     if op.upper() in {"MASKMOVQ", "MASKMOVDQU"}:
         # The selected bytes are stored to [RDI]; sweeping it would fault
         # instead of exercising the mask.

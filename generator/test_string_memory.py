@@ -40,3 +40,13 @@ def test_movsb_uses_independent_source_and_destination_words() -> None:
 def test_string_encodings_do_not_depend_on_keystone() -> None:
     assert _assemble_opcode_hex(None, "MOVSB", []) == "a4"
     assert _assemble_opcode_hex(None, "CMPSQ", []) == "48a7"
+
+
+def test_xlatb_seeds_a_distinct_byte_table_in_scratch_memory():
+    from generator.make_test_cases import TEST_MEMORY_ADDRESS, _implicit_fixed_state
+
+    fixed = _implicit_fixed_state("XLATB", ["rax", "rbx"], ["rax"])
+    assert fixed["rbx"] == TEST_MEMORY_ADDRESS
+    table = bytes.fromhex(fixed["scratch_memory"])
+    assert len(table) == 512
+    assert len(set(table[:256])) == 256
