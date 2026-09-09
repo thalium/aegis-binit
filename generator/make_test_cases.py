@@ -143,6 +143,112 @@ MMX_LANE_VALUES = (
 # insertion order while dropping the values the two pools share.
 MMX_VALUES = tuple(dict.fromkeys((*MMX_LANE_VALUES, *REG_VALUES)))
 
+# --- SSE / SSE2 --------------------------------------------------------------
+# XMM registers are 128 bits, so every value here is a bit pattern held as an
+# integer and transported as 32 hexadecimal digits. The pool has three parts.
+#
+# 1. Every MMX lane-boundary pattern widened to 128 bits by repeating it in
+#    both quadwords, so the byte/word/dword lane boundaries the packed integer
+#    operations care about are present in both halves.
+# 2. A few asymmetric vectors - one populated quadword against a zero one -
+#    which are the only patterns that catch a lift that treats the register as
+#    a single 128-bit scalar or that swaps the two halves.
+# 3. Float lane vectors: the IEEE-754 exceptional classes replicated across
+#    four f32 lanes and across two f64 lanes, plus mixed-class vectors, so a
+#    packed float operation meets a different class in each lane.
+SSE_F32_SPECIALS = (
+    0x00000000,  # +0
+    0x80000000,  # -0
+    0x3F800000,  # 1.0
+    0xBF800000,  # -1.0
+    0x3F000000,  # 0.5
+    0x7F800000,  # +inf
+    0xFF800000,  # -inf
+    0x7FC00000,  # quiet NaN
+    0x7F800001,  # signalling NaN
+    0x00000001,  # smallest denormal
+    0x7F7FFFFF,  # largest normal
+)
+
+SSE_F64_SPECIALS = (
+    0x0000000000000000,  # +0
+    0x8000000000000000,  # -0
+    0x3FF0000000000000,  # 1.0
+    0xBFF0000000000000,  # -1.0
+    0x3FE0000000000000,  # 0.5
+    0x7FF0000000000000,  # +inf
+    0xFFF0000000000000,  # -inf
+    0x7FF8000000000000,  # quiet NaN
+    0x7FF0000000000001,  # signalling NaN
+    0x0000000000000001,  # smallest denormal
+    0x7FEFFFFFFFFFFFFF,  # largest normal
+)
+
+
+def _f32x4(lanes: tuple[int, int, int, int]) -> int:
+    """Packs four f32 encodings into a 128-bit vector, lane 0 lowest."""
+    value = 0
+    for index, lane in enumerate(lanes):
+        value |= (lane & 0xFFFFFFFF) << (32 * index)
+    return value
+
+
+def _f64x2(lanes: tuple[int, int]) -> int:
+    value = 0
+    for index, lane in enumerate(lanes):
+        value |= (lane & MASK64) << (64 * index)
+    return value
+
+
+# Mixed-class vectors: a single operation meets a different exceptional class
+# in every lane, which uniform replication can never produce.
+XMM_MIXED_VALUES = (
+    _f32x4((0x00000000, 0xFF800000, 0x7FC00000, 0x3F800000)),
+    _f32x4((0x7F800001, 0x00000001, 0x7F7FFFFF, 0x80000000)),
+    _f64x2((0x7FF0000000000001, 0x7FEFFFFFFFFFFFFF)),
+)
+
+XMM_VALUES = tuple(
+    dict.fromkeys(
+        (
+            # 1. MMX lane patterns doubled into both quadwords.
+            *(value | (value << 64) for value in MMX_LANE_VALUES),
+            # 2. Asymmetric halves.
+            0x0102040810204080,  # low lane only
+            0x0102040810204080 << 64,  # high lane only
+            0xFFFFFFFFFFFFFFFF,  # low lane all-ones, high lane zero
+            # 3. Replicated float lanes.
+            *(_f32x4((value,) * 4) for value in SSE_F32_SPECIALS),
+            *(_f64x2((value,) * 2) for value in SSE_F64_SPECIALS),
+            *XMM_MIXED_VALUES,
+        )
+    )
+)
+
+MASK128 = (1 << 128) - 1
+
+# MXCSR sweep for floating-point SSE forms. Every exception is masked, so no
+# #XM is raised and the difference between the words is purely the rounding
+# mode and the denormal handling.
+# SSE compare predicates. The imm8 selector only has eight defined encodings;
+# anything above 7 is reserved and the assembler rejects it, so the general
+# immediate pool cannot be used here.
+CMP_PREDICATE_OPS = frozenset(
+    {"CMPPS", "CMPPD", "CMPSS", "CMPSD"}
+)
+
+CMP_PREDICATE_VALUES = tuple(range(8))
+
+MXCSR_DEFAULT = 0x1F80
+MXCSR_VALUES = (
+    0x1F80,  # round nearest, all exceptions masked
+    0x3F80,  # RC = round down
+    0x5F80,  # RC = round up
+    0x7F80,  # RC = round toward zero
+    0x9F80,  # flush-to-zero
+    0x1FC0,  # denormals-are-zero
+)
+
 # --- x87 ---------------------------------------------------------------------
 # Raw 80-bit encodings, held as integers; the serializer renders them as the
 # 20 hexadecimal digits the Aegis client requires.
@@ -262,6 +368,25 @@ PTR_PREFIX = {
 # MMX register operands. `mm` selects a distinct register per operand index so
 # a two-operand form reads and writes different registers.
 MMX_REGISTERS = ("mm0", "mm1", "mm2", "mm3")
+
+# XMM register operands, selected per operand index exactly like `mm`, so a
+# two-operand form reads and writes different registers.
+XMM_REGISTERS = ("xmm0", "xmm1", "xmm2", "xmm3")
+
+# Combined register-or-memory SSE operand tokens, mapped to their width in
+# bits. They expand the way `r/m64` does: one register variant plus the
+# addressing forms, except that the memory side rides `scratch_memory`.
+XMM_MEMORY_TOKENS = {
+    "xmm/m128": 128,
+    "xmm/m64": 64,
+    "xmm/m32": 32,
+}
+
+# Offset of an SSE memory operand within the 512-byte scratch window, so the
+# 16-byte operand is centred and the fill either side stays observable.
+SSE_OPERAND_OFFSET = 256
+
+SSE_MEMORY_ADDRESS = TEST_MEMORY_ADDRESS + SSE_OPERAND_OFFSET
 
 # x87 operands. `st` is always ST(0); `sti` is a non-zero logical slot, which
 # resolves to a physical `x87_rN` field once TOP is fixed for the case.
@@ -425,6 +550,19 @@ X87_REGISTER_FIELDS = frozenset(f"x87_r{index}" for index in range(8))
 
 X87_REGISTER_BYTES = 10
 
+# XMM state fields ride the same fixed-width hexadecimal transport: 32 digits
+# of 16 little-endian bytes, the 128-bit analogue of `x87_rN`'s 20 digits.
+XMM_REGISTER_FIELDS = frozenset(f"xmm{index}" for index in range(16))
+
+XMM_REGISTER_BYTES = 16
+
+
+def _encode_xmm_register(value: int) -> str:
+    if not 0 <= value < (1 << 128):
+        raise ValueError(f"xmm register value out of range: {value:#x}")
+    return value.to_bytes(XMM_REGISTER_BYTES, "little").hex()
+
+
 
 def _encode_x87_register(value: int) -> str:
     if not 0 <= value < (1 << 80):
@@ -439,8 +577,10 @@ def _encode_state_value(name: str, value: int | str) -> int | str:
         return value
     if name in X87_REGISTER_FIELDS:
         return _encode_x87_register(value)
+    if name in XMM_REGISTER_FIELDS:
+        return _encode_xmm_register(value)
     if not 0 <= value <= MASK64:
-        # Everything but `x87_rN` rides a 64-bit field. A wider value would
+        # Everything but `x87_rN` and `xmmN` rides a 64-bit field. A wider value would
         # serialize as a JSON number the client decodes as a float, so catch
         # it here rather than at the hardware boundary.
         raise ValueError(
@@ -531,6 +671,10 @@ def _operand_bits(token: str) -> int | None:
         return FIXED_REGISTER_BITS[token]
     if _is_mmx_register(token):
         return 64
+    if _is_xmm_register(token):
+        return 128
+    if _is_xmm_memory(token):
+        return XMM_MEMORY_TOKENS[token]
     if _is_x87_register(token):
         return 80
     if _is_x87_memory(token):
@@ -554,6 +698,15 @@ def _is_mmx_register(token: str) -> bool:
     return token == "mm"
 
 
+def _is_xmm_register(token: str) -> bool:
+    return token == "xmm"
+
+
+def _is_xmm_memory(token: str) -> bool:
+    """True for the combined `xmm/mN` register-or-memory tokens."""
+    return token in XMM_MEMORY_TOKENS
+
+
 def _is_x87_register(token: str) -> bool:
     return token in {"st", "sti"}
 
@@ -569,6 +722,10 @@ def _is_x87_image(token: str) -> bool:
 def _supports_memory(token: str) -> bool:
     if _is_mmx_register(token) or _is_x87_register(token):
         return False
+    if _is_xmm_register(token):
+        return False
+    if _is_xmm_memory(token):
+        return True
     if _is_x87_memory(token) or _is_x87_image(token):
         return True
     return token == "m" or token.startswith("m") or token.startswith("r/m")
@@ -619,6 +776,8 @@ def _relative_values(bits: int) -> tuple[int, ...]:
 def _memory_pointer_prefix(token: str) -> str:
     if _is_x87_memory(token):
         return X87_MEMORY_TOKENS[token][0]
+    if _is_xmm_memory(token):
+        return PTR_PREFIX[XMM_MEMORY_TOKENS[token]]
     if _is_x87_image(token):
         return ""
     bits = _operand_bits(token)
@@ -853,6 +1012,82 @@ def _mmx_variant(operand_index: int) -> OperandVariant:
     )
 
 
+def _xmm_variant(operand_index: int) -> OperandVariant:
+    register = XMM_REGISTERS[operand_index % len(XMM_REGISTERS)]
+    return OperandVariant(
+        asm=register,
+        varying_fields=(StateField(register, XMM_VALUES),),
+    )
+
+
+def _sse_memory_images(bits: int) -> tuple[str, ...]:
+    """The `scratch_memory` windows seeded for one SSE memory operand.
+
+    An SSE memory operand is up to 16 bytes wide, so it cannot ride the 8-byte
+    `mem0_value` word. It goes through the same 512-byte transport the x87
+    images and the bit-index window use, with the operand centred so the bytes
+    either side stay filled and any overrun is visible in the result.
+    """
+    from generator.x87_images import SCRATCH_FILL, SCRATCH_MEMORY_SIZE
+
+    width = bits // 8
+    mask = (1 << bits) - 1
+    images: list[str] = []
+    for value in dict.fromkeys(value & mask for value in XMM_VALUES):
+        data = bytearray([SCRATCH_FILL] * SCRATCH_MEMORY_SIZE)
+        data[SSE_OPERAND_OFFSET : SSE_OPERAND_OFFSET + width] = value.to_bytes(
+            width, "little"
+        )
+        images.append(bytes(data).hex())
+    return tuple(images)
+
+
+def _sse_memory_variants(token: str) -> list[OperandVariant]:
+    """Addressing forms for an SSE memory operand, scratch-backed.
+
+    Only a representative set of addressing forms is emitted: as with the x87
+    memory operands the value class matters far more than the address
+    arithmetic here, and the full displacement matrix is already covered by
+    the general-purpose corpus.
+    """
+    images = _sse_memory_images(XMM_MEMORY_TOKENS[token])
+    field = StateField("scratch_memory", images)
+    return [
+        OperandVariant(
+            asm=_memory_operand_text(token, f"[{hex(SSE_MEMORY_ADDRESS)}]"),
+            varying_fields=(field,),
+            is_memory=True,
+        ),
+        OperandVariant(
+            asm=_memory_operand_text(token, f"[{MEMORY_BASE_REG}]"),
+            varying_fields=(field,),
+            fixed_state={
+                MEMORY_BASE_REG: _base_register_value_for_displacement(
+                    0, SSE_MEMORY_ADDRESS
+                )
+            },
+            is_memory=True,
+        ),
+        OperandVariant(
+            asm=_memory_operand_text(
+                token, f"[{MEMORY_BASE_REG} + {MEMORY_INDEX_REG} * 1 + 0x0]"
+            ),
+            varying_fields=(field,),
+            fixed_state={
+                MEMORY_BASE_REG: _sib_base_register_value(1, 0, SSE_MEMORY_ADDRESS),
+                MEMORY_INDEX_REG: MEMORY_INDEX_VALUE,
+            },
+            is_memory=True,
+        ),
+    ]
+
+
+def _xmm_memory_variants(token: str, operand_index: int) -> list[OperandVariant]:
+    """`xmm/mN` expands to the register form plus the memory addressing forms,
+    the way `r/mN` does."""
+    return [_xmm_variant(operand_index), *_sse_memory_variants(token)]
+
+
 def _x87_variants(token: str, top: int) -> list[OperandVariant]:
     """Resolves a logical x87 operand against a TOP fixed for this case.
 
@@ -896,6 +1131,12 @@ def _operand_variants(
     if _is_mmx_register(token):
         return [_mmx_variant(operand_index)]
 
+    if _is_xmm_register(token):
+        return [_xmm_variant(operand_index)]
+
+    if _is_xmm_memory(token):
+        return _xmm_memory_variants(token, operand_index)
+
     if _is_x87_register(token):
         return _x87_variants(token, top)
 
@@ -908,6 +1149,11 @@ def _operand_variants(
     if token.startswith("imm"):
         bits = _operand_bits(token)
         assert bits is not None
+        if op.upper() in CMP_PREDICATE_OPS:
+            return [
+                OperandVariant(asm=_format_immediate(value, bits))
+                for value in CMP_PREDICATE_VALUES
+            ]
         values = (
             _many_operand_immediate_values(bits)
             if state_values == MANY_OPERAND_VALUES
@@ -984,6 +1230,8 @@ LOGICAL_FIELD_VALUES: dict[str, tuple[int, ...]] = {
     "x87_tag": X87_TAG_VALUES,
     **{name: X87_F80_VALUES for name in sorted(X87_REGISTER_FIELDS)},
     **{f"mm{index}": MMX_VALUES for index in range(8)},
+    **{name: XMM_VALUES for name in sorted(XMM_REGISTER_FIELDS)},
+    "mxcsr": MXCSR_VALUES,
 }
 
 # Fields transported by name, which neither alias a GPR nor need width
@@ -999,6 +1247,8 @@ NON_REGISTER_STATE_FIELDS = frozenset(
         "x87_dp",
         *X87_REGISTER_FIELDS,
         *(f"mm{index}" for index in range(8)),
+        *XMM_REGISTER_FIELDS,
+        "mxcsr",
     }
 )
 
@@ -1192,9 +1442,26 @@ def _implicit_state_fields(
     return tuple(fields.values())
 
 
+# The x86 string mnemonics, matched exactly. A prefix test would also catch
+# the SSE scalar forms - CMPSS, MOVSS, CMPSD/MOVSD's scalar meanings - and
+# seed them with two string words and a pinned RSI/RDI they never touch.
+STRING_MNEMONICS = frozenset(
+    {
+        *STRING_OPCODES,
+        *(
+            f"{stem}{size}"
+            for stem in ("INS", "OUTS")
+            for size in ("B", "W", "D")
+        ),
+    }
+)
+
+
 def _string_memory_fields(op: str) -> tuple[str, ...]:
     """Returns the seeded words accessed by a non-REP x86 string operation."""
     mnemonic = op.upper()
+    if mnemonic not in STRING_MNEMONICS:
+        return ()
     if mnemonic.startswith(("CMPS", "MOVS")):
         return ("mem0_value", "mem1_value")
     if mnemonic.startswith(("LODS", "OUTS")):
@@ -1293,6 +1560,7 @@ def _build_concrete_cases(
     stack_write: bool = False,
     control_flow: bool = False,
     value_pool: str = "default",
+    mxcsr: bool = False,
 ) -> list[ConcreteInstructionCase]:
     if _seeds_whole_mmx_file(operand_tokens, value_pool):
         seeded: list[ConcreteInstructionCase] = []
@@ -1306,6 +1574,7 @@ def _build_concrete_cases(
                 stack_write=stack_write,
                 control_flow=control_flow,
                 value_pool=value_pool,
+                mxcsr=mxcsr,
             ):
                 fixed = dict(case.fixed_state)
                 _merge_fixed_state(fixed, _mmx_file_fixed_state(seed))
@@ -1335,6 +1604,7 @@ def _build_concrete_cases(
                     value_pool=value_pool,
                     top=top,
                     tag_class=tag_class,
+                    mxcsr=mxcsr,
                 )
                 if tag_class == "empty":
                     built = [_collapse_x87_register_sweeps(c) for c in built]
@@ -1350,6 +1620,7 @@ def _build_concrete_cases(
         control_flow=control_flow,
         value_pool=value_pool,
         top=0,
+        mxcsr=mxcsr,
     )
 
 
@@ -1365,6 +1636,7 @@ def _build_concrete_cases_for_top(
     value_pool: str = "default",
     top: int = 0,
     tag_class: str = "full",
+    mxcsr: bool = False,
 ) -> list[ConcreteInstructionCase]:
     variant_groups: list[list[OperandVariant]] = []
     stack_memory = stack_read or stack_write
@@ -1475,6 +1747,13 @@ def _build_concrete_cases_for_top(
                 continue
             _merge_state_field(field_map, field)
 
+        if mxcsr:
+            # Only floating-point SSE forms sweep MXCSR: the rounding mode and
+            # the FTZ/DAZ controls change what they compute. Integer SSE never
+            # reads it, so the key stays absent there and the client applies
+            # its own default rather than multiplying the corpus by six.
+            _merge_state_field(field_map, StateField("mxcsr", MXCSR_VALUES))
+
         for memory_field in string_memory_fields:
             _merge_state_field(
                 field_map, StateField(memory_field, STRING_MEMORY_VALUES)
@@ -1519,7 +1798,7 @@ def _has_unsupported_implicit_memory_access(
 ) -> bool:
     # Port-string instructions require I/O-port state, which is deliberately
     # separate from the ordinary two-word memory model used by MOVS/CMPS/etc.
-    return op.upper().startswith(("INS", "OUTS"))
+    return op.upper() in STRING_MNEMONICS and op.upper().startswith(("INS", "OUTS"))
 
 
 def main() -> int:
@@ -1576,6 +1855,7 @@ def main() -> int:
                 stack_write=spec.stack_write,
                 control_flow=spec.control_flow,
                 value_pool=spec.value_pool,
+                mxcsr=spec.mxcsr,
             )
             concrete_cases_by_form[(instruction_name, tuple(operands))] = cases
             for case in cases:

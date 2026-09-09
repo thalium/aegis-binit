@@ -28,6 +28,10 @@ class InstructionSpec:
     undefined_flags: list[str]
     control_flow: bool
     source_key: str
+    # Optional: floating-point SSE forms whose result depends on the rounding
+    # and denormal controls. Defaulted so callers that build a spec by hand
+    # need not know about it.
+    mxcsr: bool = False
 
 
 @dataclass(frozen=True)
@@ -171,6 +175,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         "stack_read",
         "stack_write",
         "value_pool",
+        "mxcsr",
         "undefined_flags",
         "control_flow",
     }
@@ -207,6 +212,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         spec.get("control_flow"), f"{path}.control_flow"
     )
     value_pool = _validate_value_pool(spec.get("value_pool"), f"{path}.value_pool")
+    mxcsr = _validate_optional_bool(spec.get("mxcsr"), f"{path}.mxcsr")
 
     return InstructionSpec(
         name=name,
@@ -217,6 +223,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         stack_read=stack_read,
         stack_write=stack_write,
         value_pool=value_pool,
+        mxcsr=mxcsr,
         undefined_flags=undefined_flags,
         control_flow=control_flow,
         source_key=name,
@@ -282,6 +289,7 @@ def parse_instruction_json(
                 stack_read=base_spec.stack_read,
                 stack_write=base_spec.stack_write,
                 value_pool=base_spec.value_pool,
+                mxcsr=base_spec.mxcsr,
                 undefined_flags=base_spec.undefined_flags,
                 control_flow=base_spec.control_flow,
                 source_key=key,

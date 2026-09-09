@@ -318,3 +318,23 @@ def test_rounding_sensitive_instructions_declare_the_control_word() -> None:
     # single pinned control word would never exercise that.
     for name in ("FADD", "FDIV", "FMUL", "FSQRT", "FRNDINT", "FIST", "FSTP"):
         assert "x87_control" in db.instructions[name].implicit_reads, name
+
+
+def _decode_xmm(encoded: str) -> int:
+    """Mirrors the Aegis client's little-endian decoding of an `xmmN` field."""
+    assert len(encoded) == 32
+    return int.from_bytes(bytes.fromhex(encoded), "little")
+
+
+def test_xmm_registers_ride_a_128_bit_hex_transport() -> None:
+    # The 64-bit guard below must not reject them: an XMM value cannot be a
+    # JSON number, so it takes the same fixed-width string route as x87_rN.
+    for value in m.XMM_VALUES:
+        assert _decode_xmm(m._encode_state_value("xmm0", value)) == value
+
+
+def test_ordinary_fields_still_refuse_a_value_wider_than_their_transport() -> None:
+    with pytest.raises(ValueError):
+        m._encode_state_value("mm0", 1 << 64)
+    with pytest.raises(ValueError):
+        m._encode_state_value("mxcsr", 1 << 64)

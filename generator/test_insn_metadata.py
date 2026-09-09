@@ -59,3 +59,43 @@ def test_mmx_register_forms_also_accept_a_memory_source() -> None:
 def test_rounding_sensitive_x87_declares_the_control_word() -> None:
     for name in ("FADD", "FDIV", "FMUL", "FSQRT", "FRNDINT", "FIST", "FSTP"):
         assert "x87_control" in DB.instructions[name].implicit_reads, name
+
+
+SSE_INTEGER_WITHOUT_XMM_FORM = {
+    # Operand-less, MMX-only, or GPR/implicit-memory forms with no SSE2
+    # counterpart under the same mnemonic.
+    "EMMS", "MASKMOVQ", "MOVNTQ", "PSHUFW", "PMOVMSKB", "PEXTRW", "PINSRW",
+    # MOVD/MOVQ's SSE2 forms move between register files rather than taking an
+    # `xmm, xmm/m128` source, so they are not part of the packed set.
+    "MOVD", "MOVQ",
+    # SSSE3 and later; scheduled after the SSE2 baseline is green.
+    "PABSB", "PABSD", "PABSW", "PALIGNR", "PHADDD", "PHADDSW", "PHADDW",
+    "PHSUBD", "PHSUBSW", "PHSUBW", "PMADDUBSW", "PMULHRSW", "PSHUFB",
+    "PSIGNB", "PSIGND", "PSIGNW",
+}
+
+
+def test_every_mmx_form_also_has_its_sse2_widening() -> None:
+    """SSE2 re-encodes the MMX integer set at 128 bits under the same
+    mnemonic. Anything left behind is a hole no corpus run can reveal."""
+    missing = []
+    for name, spec in sorted(DB.instructions.items()):
+        if spec.value_pool != "mmx" or name in SSE_INTEGER_WITHOUT_XMM_FORM:
+            continue
+        forms = [tuple(form) for form in spec.args]
+        if ("xmm", "xmm/m128") not in forms:
+            missing.append(name)
+    assert not missing, f"MMX forms with no SSE2 widening: {missing}"
+
+
+def test_mxcsr_is_declared_explicitly_rather_than_inferred() -> None:
+    """The sweep marker is metadata, not a mnemonic-suffix guess: XORPS ends
+    in PS and reads no rounding control, CVTSI2SS starts from an integer and
+    does."""
+    assert DB.instructions["CVTSI2SS"].mxcsr
+    assert not DB.instructions["XORPS"].mxcsr
+    for name, spec in sorted(DB.instructions.items()):
+        if spec.mxcsr:
+            assert any(
+                "xmm" in token for form in spec.args for token in form
+            ), f"{name} sweeps MXCSR but has no XMM operand"

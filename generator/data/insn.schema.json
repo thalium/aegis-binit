@@ -99,6 +99,11 @@
           "enum": ["default", "mmx", "x87"]
         },
 
+        "mxcsr": {
+          "description": "Whether this is a floating-point SSE form whose result depends on MXCSR. When true the generator sweeps the rounding modes and the FTZ/DAZ controls; integer SSE forms omit the key and leave MXCSR at its default.",
+          "type": "boolean"
+        },
+
         "undefined_flags": {
           "description": "Architectural flags that are undefined after executing the instruction.",
           "type": "array",
