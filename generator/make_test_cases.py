@@ -239,6 +239,16 @@ CMP_PREDICATE_OPS = frozenset(
 
 CMP_PREDICATE_VALUES = tuple(range(8))
 
+# Instructions whose implicit outputs are whole registers: ECX is zero-extended
+# into RCX and XMM0 is fully replaced, so no initial value can leak through.
+# Their implicit write-only registers are pinned to one seed instead of swept.
+# Sweeping them multiplied the m128 forms - already 38 x 38 x 9 length pairs x
+# 8 flag words, each carrying a 512-byte scratch image - past Postgres's
+# 256 MB jsonb row limit for nothing.
+WHOLE_REGISTER_WRITE_OPS = frozenset(
+    {"PCMPESTRI", "PCMPESTRM", "PCMPISTRI", "PCMPISTRM"}
+)
+
 MXCSR_DEFAULT = 0x1F80
 MXCSR_VALUES = (
     0x1F80,  # round nearest, all exceptions masked
@@ -1426,21 +1436,21 @@ def _implicit_state_fields(
     string_memory: bool,
     state_values: tuple[int, ...],
     flag_values: tuple[int, ...],
+    pin_write_only_registers: bool = False,
 ) -> tuple[StateField, ...]:
     fields: OrderedDict[str, StateField] = OrderedDict()
+    read_fields = {_canonical_implicit_state_field(n) for n in implicit_reads}
     for name in [*implicit_reads, *implicit_writes]:
         field_name = _canonical_implicit_state_field(name)
+        write_only = field_name not in read_fields
         if field_name == "flag":
             fields[field_name] = StateField(field_name, flag_values)
         elif field_name in XMM_REGISTER_FIELDS:
             # An implicit XMM input (the BLENDV mask) sweeps the whole pool; a
             # register the instruction only writes (PCMP{E,I}STRM's result)
             # is pinned, or it multiplies every case by the pool for nothing.
-            read = field_name in {
-                _canonical_implicit_state_field(n) for n in implicit_reads
-            }
             fields[field_name] = StateField(
-                field_name, XMM_VALUES if read else XMM_VALUES[:1]
+                field_name, XMM_VALUES[:1] if write_only else XMM_VALUES
             )
         elif field_name in LOGICAL_FIELD_VALUES:
             fields[field_name] = StateField(
@@ -1453,6 +1463,8 @@ def _implicit_state_fields(
             continue
         elif field_name == "rbp":
             continue
+        elif write_only and pin_write_only_registers:
+            fields[field_name] = StateField(field_name, state_values[:1])
         else:
             fields[field_name] = StateField(field_name, state_values)
     return tuple(fields.values())
@@ -1719,6 +1731,7 @@ def _build_concrete_cases_for_top(
         string_memory=bool(string_memory_fields),
         state_values=state_values,
         flag_values=STRING_FLAG_VALUES if string_memory_fields else tuple(FLAG_VALUES),
+        pin_write_only_registers=op.upper() in WHOLE_REGISTER_WRITE_OPS,
     )
 
     seen_operands: set[tuple[str, ...]] = set()

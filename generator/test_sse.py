@@ -461,3 +461,21 @@ def test_implicit_xmm0_output_is_pinned() -> None:
     fields = {f.name: f.values for f in cases[0].varying_fields}
     assert "xmm0" in fields and len(fields["xmm0"]) == 1
     assert "flag" in fields
+
+
+def test_whole_register_string_compare_outputs_are_pinned() -> None:
+    cases = m._build_concrete_cases(
+        "PCMPESTRI", ["xmm", "xmm", "imm8"], ["rax", "rdx"], ["rcx", "flag"]
+    )
+    fields = {f.name: f.values for f in cases[0].varying_fields}
+    assert len(fields["rcx"]) == 1
+    assert len(fields["rax"]) > 1 and len(fields["rdx"]) > 1
+    assert len(fields["flag"]) > 1
+
+
+def test_partial_register_outputs_elsewhere_stay_swept() -> None:
+    # MUL r/m8 leaves RDX untouched and LAHF writes only AH: the initial value
+    # must keep varying so a stray write or a lost upper half is visible.
+    cases = m._build_concrete_cases("MUL", ["r/m8"], ["rax"], ["rax", "rdx", "flag"])
+    fields = {f.name: f.values for f in cases[0].varying_fields}
+    assert len(fields["rdx"]) > 1
