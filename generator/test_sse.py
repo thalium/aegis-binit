@@ -479,3 +479,11 @@ def test_partial_register_outputs_elsewhere_stay_swept() -> None:
     cases = m._build_concrete_cases("MUL", ["r/m8"], ["rax"], ["rax", "rdx", "flag"])
     fields = {f.name: f.values for f in cases[0].varying_fields}
     assert len(fields["rdx"]) > 1
+
+
+def test_memory_only_m128_rides_the_scratch_window() -> None:
+    variants = m._operand_variants("m128", 1, (), memory_index=0)
+    assert variants and all(v.is_memory for v in variants)
+    for variant in variants:
+        assert {f.name for f in variant.varying_fields} == {"scratch_memory"}
+        assert variant.asm.startswith(m.PTR_PREFIX[128])

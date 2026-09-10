@@ -396,6 +396,13 @@ XMM_MEMORY_TOKENS = {
     "xmm/m16": 16,
 }
 
+# Memory-only 128-bit operands (LDDQU, MOVNTDQA, CMPXCHG16B). They have no
+# register alternative but ride the same scratch transport: `mem0_value` is an
+# 8-byte word and cannot back a 16-byte access.
+SSE_MEMORY_ONLY_TOKENS = {
+    "m128": 128,
+}
+
 # Offset of an SSE memory operand within the 512-byte scratch window, so the
 # 16-byte operand is centred and the fill either side stays observable.
 SSE_OPERAND_OFFSET = 256
@@ -1064,7 +1071,8 @@ def _sse_memory_variants(token: str) -> list[OperandVariant]:
     arithmetic here, and the full displacement matrix is already covered by
     the general-purpose corpus.
     """
-    images = _sse_memory_images(XMM_MEMORY_TOKENS[token])
+    bits = XMM_MEMORY_TOKENS.get(token) or SSE_MEMORY_ONLY_TOKENS[token]
+    images = _sse_memory_images(bits)
     field = StateField("scratch_memory", images)
     return [
         OperandVariant(
@@ -1180,6 +1188,11 @@ def _operand_variants(
         assert bits is not None
         values = CONTROL_FLOW_TARGET_VALUES if control_flow else _relative_values(bits)
         return [OperandVariant(asm=hex(value)) for value in values]
+
+    if token in SSE_MEMORY_ONLY_TOKENS:
+        if memory_index is None:
+            raise ValueError(f"memory index required for {token}")
+        return _sse_memory_variants(token)
 
     if _supports_memory(token):
         if memory_index is None:
