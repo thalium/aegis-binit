@@ -164,14 +164,14 @@ def test_xmm_token_picks_a_register_per_operand_index() -> None:
 
 def test_two_operand_form_reads_and_writes_different_registers() -> None:
     cases = m._build_concrete_cases("PADDB", ["xmm", "xmm"])
-    assert [c.operands for c in cases] == [("xmm0", "xmm1")]
-    assert {f.name for f in cases[0].varying_fields} == {"xmm0", "xmm1"}
+    assert [c.operands for c in cases] == [("xmm1", "xmm2")]
+    assert {f.name for f in cases[0].varying_fields} == {"xmm1", "xmm2"}
 
 
 @pytest.mark.parametrize("token,bits", sorted(m.XMM_MEMORY_TOKENS.items()))
 def test_combined_token_splits_into_register_and_memory(token: str, bits: int) -> None:
     variants = m._operand_variants(token, 1, (), memory_index=0)
-    assert variants[0].asm == "xmm1"
+    assert variants[0].asm == "xmm2"
     memory = variants[1:]
     assert memory
     for variant in memory:
@@ -437,3 +437,27 @@ def test_concrete_cases_assemble_and_encode(
             elif key == "mxcsr":
                 assert value in m.MXCSR_VALUES
         assert ("mxcsr" in state) == mxcsr
+
+
+# --- implicit xmm0 -----------------------------------------------------------
+
+
+def test_explicit_operands_never_land_on_the_implicit_xmm0() -> None:
+    assert "xmm0" not in m.XMM_REGISTERS
+
+
+def test_implicit_xmm0_input_sweeps_the_pool() -> None:
+    cases = m._build_concrete_cases("BLENDVPS", ["xmm", "xmm"], ["xmm0"], [])
+    assert [c.operands for c in cases] == [("xmm1", "xmm2")]
+    fields = {f.name: f.values for f in cases[0].varying_fields}
+    assert set(fields) == {"xmm0", "xmm1", "xmm2"}
+    assert fields["xmm0"] == m.XMM_VALUES
+
+
+def test_implicit_xmm0_output_is_pinned() -> None:
+    cases = m._build_concrete_cases(
+        "PCMPISTRM", ["xmm", "xmm", "imm8"], [], ["xmm0", "flag"]
+    )
+    fields = {f.name: f.values for f in cases[0].varying_fields}
+    assert "xmm0" in fields and len(fields["xmm0"]) == 1
+    assert "flag" in fields

@@ -370,8 +370,11 @@ PTR_PREFIX = {
 MMX_REGISTERS = ("mm0", "mm1", "mm2", "mm3")
 
 # XMM register operands, selected per operand index exactly like `mm`, so a
-# two-operand form reads and writes different registers.
-XMM_REGISTERS = ("xmm0", "xmm1", "xmm2", "xmm3")
+# two-operand form reads and writes different registers. xmm0 is left out:
+# BLENDV*/PBLENDVB read it as the implicit mask and PCMP{E,I}STRM write it,
+# and an explicit operand landing on the same register would fold the mask
+# into the destination and hide the semantics under test.
+XMM_REGISTERS = ("xmm1", "xmm2", "xmm3", "xmm4")
 
 # Combined register-or-memory SSE operand tokens, mapped to their width in
 # bits. They expand the way `r/m64` does: one register variant plus the
@@ -380,6 +383,7 @@ XMM_MEMORY_TOKENS = {
     "xmm/m128": 128,
     "xmm/m64": 64,
     "xmm/m32": 32,
+    "xmm/m16": 16,
 }
 
 # Offset of an SSE memory operand within the 512-byte scratch window, so the
@@ -1377,6 +1381,8 @@ def _canonical_implicit_state_field(name: str) -> str:
         return "flag"
     if normalized in NON_REGISTER_STATE_FIELDS:
         return normalized
+    if normalized in XMM_REGISTER_FIELDS:
+        return normalized
     return _parent_register(normalized)
 
 
@@ -1426,6 +1432,16 @@ def _implicit_state_fields(
         field_name = _canonical_implicit_state_field(name)
         if field_name == "flag":
             fields[field_name] = StateField(field_name, flag_values)
+        elif field_name in XMM_REGISTER_FIELDS:
+            # An implicit XMM input (the BLENDV mask) sweeps the whole pool; a
+            # register the instruction only writes (PCMP{E,I}STRM's result)
+            # is pinned, or it multiplies every case by the pool for nothing.
+            read = field_name in {
+                _canonical_implicit_state_field(n) for n in implicit_reads
+            }
+            fields[field_name] = StateField(
+                field_name, XMM_VALUES if read else XMM_VALUES[:1]
+            )
         elif field_name in LOGICAL_FIELD_VALUES:
             fields[field_name] = StateField(
                 field_name, LOGICAL_FIELD_VALUES[field_name]
