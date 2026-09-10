@@ -68,10 +68,8 @@ SSE_INTEGER_WITHOUT_XMM_FORM = {
     # MOVD/MOVQ's SSE2 forms move between register files rather than taking an
     # `xmm, xmm/m128` source, so they are not part of the packed set.
     "MOVD", "MOVQ",
-    # SSSE3 and later; scheduled after the SSE2 baseline is green.
-    "PABSB", "PABSD", "PABSW", "PALIGNR", "PHADDD", "PHADDSW", "PHADDW",
-    "PHSUBD", "PHSUBSW", "PHSUBW", "PMADDUBSW", "PMULHRSW", "PSHUFB",
-    "PSIGNB", "PSIGND", "PSIGNW",
+    # PALIGNR's SSSE3 widening carries an immediate, so it is not the bare pair.
+    "PALIGNR",
 }
 
 
