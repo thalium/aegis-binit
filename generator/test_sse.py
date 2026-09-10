@@ -470,7 +470,8 @@ def test_whole_register_string_compare_outputs_are_pinned() -> None:
     fields = {f.name: f.values for f in cases[0].varying_fields}
     assert len(fields["rcx"]) == 1
     assert len(fields["rax"]) > 1 and len(fields["rdx"]) > 1
-    assert len(fields["flag"]) > 1
+    # Every arithmetic flag is written, so the initial word cannot show.
+    assert len(fields["flag"]) == 1
 
 
 def test_partial_register_outputs_elsewhere_stay_swept() -> None:

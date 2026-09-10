@@ -240,8 +240,9 @@ CMP_PREDICATE_OPS = frozenset(
 CMP_PREDICATE_VALUES = tuple(range(8))
 
 # Instructions whose implicit outputs are whole registers: ECX is zero-extended
-# into RCX and XMM0 is fully replaced, so no initial value can leak through.
-# Their implicit write-only registers are pinned to one seed instead of swept.
+# into RCX, XMM0 is fully replaced and all six arithmetic flags are written, so
+# no initial value can leak through. Their implicit write-only registers and
+# flags are pinned to one seed instead of swept.
 # Sweeping them multiplied the m128 forms - already 38 x 38 x 9 length pairs x
 # 8 flag words, each carrying a 512-byte scratch image - past Postgres's
 # 256 MB jsonb row limit for nothing.
@@ -1457,7 +1458,12 @@ def _implicit_state_fields(
         field_name = _canonical_implicit_state_field(name)
         write_only = field_name not in read_fields
         if field_name == "flag":
-            fields[field_name] = StateField(field_name, flag_values)
+            # An instruction that overwrites every arithmetic flag without
+            # reading any (the string compares) gets one seed, not the sweep.
+            pinned = write_only and pin_write_only_registers
+            fields[field_name] = StateField(
+                field_name, flag_values[:1] if pinned else flag_values
+            )
         elif field_name in XMM_REGISTER_FIELDS:
             # An implicit XMM input (the BLENDV mask) sweeps the whole pool; a
             # register the instruction only writes (PCMP{E,I}STRM's result)
