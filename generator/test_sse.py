@@ -488,3 +488,82 @@ def test_memory_only_m128_rides_the_scratch_window() -> None:
     for variant in variants:
         assert {f.name for f in variant.varying_fields} == {"scratch_memory"}
         assert variant.asm.startswith(m.PTR_PREFIX[128])
+
+
+# --- data movement and the MXCSR register --------------------------------------
+
+
+def build(name: str, form: list[str]):
+    spec = DB.instructions[name]
+    return m._build_concrete_cases(
+        spec.name,
+        form,
+        spec.implicit_reads,
+        spec.implicit_writes,
+        value_pool=spec.value_pool,
+        mxcsr=spec.mxcsr,
+    )
+
+
+def test_a_qualified_key_names_the_bare_mnemonic() -> None:
+    """MOVSD is both the string move expanded from MOVS$(SZ) and the scalar
+    SSE2 move; the qualifier keeps the specs apart without renaming either."""
+    assert DB.instructions["MOVSD"].args == [[]]
+    assert DB.instructions["MOVSD/XMM"].name == "MOVSD"
+    assert DB.instructions["CMPSD/XMM"].name == "CMPSD"
+
+
+def test_scalar_movsd_reads_its_operands_not_the_string_pointers() -> None:
+    case = build("MOVSD/XMM", ["xmm", "xmm/m64"])[0]
+    names = {field.name for field in case.varying_fields}
+    assert "rsi" not in case.fixed_state and "rdi" not in case.fixed_state
+    assert not names & {"mem0_value", "mem1_value", "rsi", "rdi"}
+    assert m._string_memory_fields("MOVSD", ["xmm", "xmm/m64"]) == ()
+    assert m._string_memory_fields("MOVSD") == ("mem0_value", "mem1_value")
+
+
+def test_scalar_movsd_assembles_to_the_sse2_encoding() -> None:
+    from keystone import KS_ARCH_X86, KS_MODE_64, Ks
+
+    assembler = Ks(KS_ARCH_X86, KS_MODE_64)
+    assert m._assemble_opcode_hex(assembler, "MOVSD", ["xmm1", "xmm2"]) == "f20f10ca"
+    assert m._assemble_opcode_hex(assembler, "MOVSD", []) == "a5"
+
+
+def test_ldmxcsr_only_loads_legal_control_words() -> None:
+    """Bits 16-31 of MXCSR are reserved and #GP when set, so the general
+    memory pool cannot feed it."""
+    for case in build("LDMXCSR", ["m32"]):
+        states = m._build_initial_states(case)
+        assert {state["mem0_value"] for state in states} == set(m.MXCSR_VALUES)
+        # The initial register still sweeps, so the load is visible whatever
+        # it starts from.
+        assert {state["mxcsr"] for state in states} == set(m.MXCSR_VALUES)
+
+
+def test_maskmovdqu_seeds_the_window_it_stores_into() -> None:
+    case = build("MASKMOVDQU", ["xmm", "xmm"])[0]
+    assert case.fixed_state["rdi"] == m.TEST_MEMORY_ADDRESS
+    window = bytes.fromhex(case.fixed_state["scratch_memory"])
+    assert len(window) == SCRATCH_MEMORY_SIZE
+    assert set(window) == {SCRATCH_FILL}
+
+
+@pytest.mark.parametrize(
+    "name", ["MOVAPS", "MOVUPS", "MOVAPD", "MOVUPD", "MOVDQA", "MOVDQU"]
+)
+def test_full_width_moves_have_a_store_form(name: str) -> None:
+    assert ["m128", "xmm"] in DB.instructions[name].args
+    case = build(name, ["m128", "xmm"])[0]
+    assert case.operands[0].startswith("xmmword ptr")
+    assert {field.name for field in case.varying_fields} == {
+        "scratch_memory",
+        "xmm2",
+    }
+
+
+def test_movd_and_movq_bridge_the_xmm_file() -> None:
+    assert ["xmm", "r32"] in DB.instructions["MOVD"].args
+    assert ["r64", "xmm"] in DB.instructions["MOVQ"].args
+    case = build("MOVQ", ["r64", "xmm"])[0]
+    assert case.operands == ("rax", "xmm2")

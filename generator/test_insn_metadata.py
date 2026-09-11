@@ -70,6 +70,10 @@ SSE_INTEGER_WITHOUT_XMM_FORM = {
     "MOVD", "MOVQ",
     # PALIGNR's SSSE3 widening carries an immediate, so it is not the bare pair.
     "PALIGNR",
+    # The MMX <-> XMM bridges convert or move between the two files; their
+    # other operand is the XMM side, not an `xmm, xmm/m128` pair.
+    "MOVQ2DQ", "MOVDQ2Q",
+    "CVTPI2PS", "CVTPI2PD", "CVTPS2PI", "CVTTPS2PI", "CVTPD2PI", "CVTTPD2PI",
 }
 
 
@@ -93,7 +97,8 @@ def test_mxcsr_is_declared_explicitly_rather_than_inferred() -> None:
     assert DB.instructions["CVTSI2SS"].mxcsr
     assert not DB.instructions["XORPS"].mxcsr
     for name, spec in sorted(DB.instructions.items()):
-        if spec.mxcsr:
+        # LDMXCSR and STMXCSR carry the register itself through memory.
+        if spec.mxcsr and name not in {"LDMXCSR", "STMXCSR"}:
             assert any(
                 "xmm" in token for form in spec.args for token in form
             ), f"{name} sweeps MXCSR but has no XMM operand"
