@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 from collections import OrderedDict
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -1166,6 +1167,11 @@ def _operand_variants(
     if _is_x87_memory(token):
         operand_state_values = _x87_memory_values(token)
 
+    if op.upper() == "LDMXCSR":
+        # The word is loaded straight into MXCSR, whose bits 16-31 are
+        # reserved and fault when set, so only the sweep values are legal.
+        operand_state_values = MXCSR_VALUES
+
     if _is_fixed_register(token) or _is_generic_register(token):
         return [_register_variant(token, operand_index, operand_state_values)]
 
@@ -1203,13 +1209,13 @@ def _operand_variants(
                 f"r{token[3:]}", operand_index, operand_state_values
             )
             return [register, *_bit_index_memory_variants(token)]
-        if _is_x87_memory(token):
+        if _is_x87_memory(token) or op.upper() == "LDMXCSR":
             # Every exceptional encoding must reach every addressing form: for
-            # typed x87 memory the value class matters more than the address
-            # arithmetic, so the pool is not round-robined across variants.
-            # For the same reason only a representative subset of addressing
-            # forms is emitted; the full matrix is covered by the GPR corpus.
-            memory_batches = itertools.repeat(operand_state_values)
+            # typed x87 memory (and the MXCSR word) the value class matters
+            # more than the address arithmetic, so the pool is not
+            # round-robined across variants. For the same reason only a
+            # representative subset of addressing forms is emitted; the full
+            # matrix is covered by the GPR corpus.
             return [
                 _absolute_memory_variant(token, memory_index, operand_state_values),
                 _base_memory_variant(token, memory_index, operand_state_values, 0),
@@ -1504,10 +1510,17 @@ STRING_MNEMONICS = frozenset(
 )
 
 
-def _string_memory_fields(op: str) -> tuple[str, ...]:
-    """Returns the seeded words accessed by a non-REP x86 string operation."""
+def _string_memory_fields(
+    op: str, operand_tokens: Sequence[str] = ()
+) -> tuple[str, ...]:
+    """Returns the seeded words accessed by a non-REP x86 string operation.
+
+    The string forms take no operands. CMPSD and MOVSD with operands are the
+    scalar SSE2 instructions that happen to share the spelling; they read the
+    operands they name, not RSI/RDI.
+    """
     mnemonic = op.upper()
-    if mnemonic not in STRING_MNEMONICS:
+    if operand_tokens or mnemonic not in STRING_MNEMONICS:
         return ()
     if mnemonic.startswith(("CMPS", "MOVS")):
         return ("mem0_value", "mem1_value")
@@ -1516,6 +1529,13 @@ def _string_memory_fields(op: str) -> tuple[str, ...]:
     if mnemonic.startswith(("SCAS", "STOS", "INS")):
         return ("mem1_value",)
     return ()
+
+
+def _scratch_fill_image() -> str:
+    """The 512-byte window at its fill byte, with nothing seeded."""
+    from generator.x87_images import SCRATCH_FILL, SCRATCH_MEMORY_SIZE
+
+    return bytes([SCRATCH_FILL] * SCRATCH_MEMORY_SIZE).hex()
 
 
 def _xlat_table_image() -> str:
@@ -1529,6 +1549,7 @@ def _implicit_fixed_state(
     op: str,
     implicit_reads: list[str],
     implicit_writes: list[str],
+    operand_tokens: Sequence[str] = (),
 ) -> dict[str, int | str]:
     fixed_state: dict[str, int | str] = {}
     if op.upper() == "XLATB":
@@ -1539,9 +1560,11 @@ def _implicit_fixed_state(
         fixed_state["scratch_memory"] = _xlat_table_image()
     if op.upper() in {"MASKMOVQ", "MASKMOVDQU"}:
         # The selected bytes are stored to [RDI]; sweeping it would fault
-        # instead of exercising the mask.
+        # instead of exercising the mask. The window is seeded so the bytes
+        # the mask leaves alone are observable next to the ones it writes.
         fixed_state["rdi"] = TEST_MEMORY_ADDRESS
-    string_memory_fields = _string_memory_fields(op)
+        fixed_state["scratch_memory"] = _scratch_fill_image()
+    string_memory_fields = _string_memory_fields(op, operand_tokens)
     if "mem0_value" in string_memory_fields:
         fixed_state["rsi"] = TEST_STRING_SOURCE_ADDRESS
     if "mem1_value" in string_memory_fields:
@@ -1742,7 +1765,7 @@ def _build_concrete_cases_for_top(
         print(f"Too many memory operands, for {op} {operand_tokens}")
         return []
 
-    string_memory_fields = _string_memory_fields(op)
+    string_memory_fields = _string_memory_fields(op, operand_tokens)
     implicit_fields = _implicit_state_fields(
         implicit_reads or (),
         implicit_writes or (),
@@ -1773,6 +1796,7 @@ def _build_concrete_cases_for_top(
             op,
             implicit_reads or (),
             implicit_writes or (),
+            operand_tokens,
         )
         if _uses_x87_state(op, operand_tokens, value_pool):
             declared = frozenset(
@@ -1860,12 +1884,25 @@ def _has_unsupported_implicit_memory_access(
     return op.upper() in STRING_MNEMONICS and op.upper().startswith(("INS", "OUTS"))
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+
     from db import append_test_case_states, clear_db, create_schema
-    from db import insert_instruction, insert_test_case
-    from db import open_db
+    from db import existing_test_case_instructions, insert_instruction
+    from db import insert_test_case, open_db
     from keystone import KS_ARCH_X86, KS_MODE_64, Ks
     from tqdm import tqdm
+
+    parser = argparse.ArgumentParser(description="Generate the Binit corpus.")
+    parser.add_argument(
+        "--append",
+        action="store_true",
+        help=(
+            "keep the existing corpus and its results, and only insert the "
+            "test cases whose instruction text is not in the database yet"
+        ),
+    )
+    options = parser.parse_args(argv)
 
     source_file = Path(__file__).resolve().parent / "data" / "insn.json"
 
@@ -1876,15 +1913,19 @@ def main() -> int:
     con = open_db()
     create_schema(con)
 
-    answer = input("This will delete all existing data. Type 'yes' to continue: ")
-    if answer.strip() != "yes":
-        print("Aborted.")
-        return 0
-    clear_db(con)
+    existing_instructions: set[str] = set()
+    if options.append:
+        existing_instructions = existing_test_case_instructions(con)
+    else:
+        answer = input("This will delete all existing data. Type 'yes' to continue: ")
+        if answer.strip() != "yes":
+            print("Aborted.")
+            return 0
+        clear_db(con)
 
     instruction_ids: dict[str, int] = {}
-    for name, spec in sorted(db.instructions.items()):
-        instruction_ids[name] = insert_instruction(
+    for spec in sorted(db.instructions.values(), key=lambda spec: spec.name):
+        instruction_ids[spec.name] = insert_instruction(
             con,
             spec.name,
             spec.url,
@@ -1901,12 +1942,12 @@ def main() -> int:
     for instruction_name in sorted(db.instructions):
         spec = db.instructions[instruction_name]
         if _has_unsupported_implicit_memory_access(
-            instruction_name, spec.implicit_reads, spec.implicit_writes
+            spec.name, spec.implicit_reads, spec.implicit_writes
         ):
             continue
         for operands in spec.args:
             cases = _build_concrete_cases(
-                instruction_name,
+                spec.name,
                 operands,
                 implicit_reads=spec.implicit_reads,
                 implicit_writes=spec.implicit_writes,
@@ -1932,7 +1973,7 @@ def main() -> int:
             spec = db.instructions[instruction_name]
 
             if _has_unsupported_implicit_memory_access(
-                instruction_name, spec.implicit_reads, spec.implicit_writes
+                spec.name, spec.implicit_reads, spec.implicit_writes
             ):
                 continue
 
@@ -1948,6 +1989,12 @@ def main() -> int:
                 for case in concrete_cases:
                     test_key = (spec.name, case.operands)
                     concrete_operands = list(case.operands)
+                    if (
+                        _format_instruction(spec.name, concrete_operands)
+                        in existing_instructions
+                    ):
+                        pbar.update(_state_count_for_case(case))
+                        continue
                     try:
                         opcode_hex = _assemble_opcode_hex(
                             assembler, spec.name, concrete_operands
