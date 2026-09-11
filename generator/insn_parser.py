@@ -6,7 +6,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-INSTRUCTION_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(\$\([A-Z][A-Z0-9]*\))?$")
+# A key names the mnemonic. An optional `/QUALIFIER` suffix keeps two specs
+# of one mnemonic apart - the string MOVSD expanded from MOVS$(SZ) and the
+# scalar SSE2 MOVSD - and is stripped from the instruction name.
+INSTRUCTION_KEY_RE = re.compile(
+    r"^[A-Z][A-Z0-9]*(\$\([A-Z][A-Z0-9]*\))?(/[A-Z][A-Z0-9]*)?$"
+)
 PLACEHOLDER_TOKEN_RE = re.compile(r"\$\(([A-Z][A-Z0-9]*)\)")
 VALID_FLAGS = {"OF", "SF", "ZF", "AF", "CF", "PF"}
 
@@ -230,6 +235,11 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
     )
 
 
+def instruction_name(key: str) -> str:
+    """The mnemonic a spec key names, without its `/QUALIFIER` suffix."""
+    return key.split("/", 1)[0]
+
+
 def parse_instruction_json(
     file_path: str | Path, expand_templates: bool = True
 ) -> InstructionDatabase:
@@ -257,7 +267,7 @@ def parse_instruction_json(
         if not INSTRUCTION_KEY_RE.fullmatch(key):
             raise ParseError(f"$.{key}: invalid key format")
 
-        base_spec = _parse_instruction_spec(key, value, f"$.{key}")
+        base_spec = _parse_instruction_spec(instruction_name(key), value, f"$.{key}")
 
         placeholder_match = PLACEHOLDER_TOKEN_RE.search(key)
         if not placeholder_match or not expand_templates:
@@ -281,7 +291,7 @@ def parse_instruction_json(
                     f"$.{key}: expanded instruction '{expanded_name}' collides with another instruction"
                 )
             instructions[expanded_name] = InstructionSpec(
-                name=expanded_name,
+                name=instruction_name(expanded_name),
                 args=base_spec.args,
                 url=base_spec.url,
                 implicit_reads=base_spec.implicit_reads,

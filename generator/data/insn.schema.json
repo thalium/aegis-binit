@@ -22,7 +22,7 @@
     "^\\$\\([A-Z][A-Z0-9]*\\)$": {
       "$ref": "#/$defs/placeholderValues"
     },
-    "^[A-Z][A-Z0-9]*(\\$\\([A-Z][A-Z0-9]*\\))?$": {
+    "^[A-Z][A-Z0-9]*(\\$\\([A-Z][A-Z0-9]*\\))?(/[A-Z][A-Z0-9]*)?$": {
       "$ref": "#/$defs/instructionSpec"
     }
   },

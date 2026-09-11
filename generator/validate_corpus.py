@@ -59,14 +59,14 @@ def _concrete_cases_by_instruction(
     specs: dict[str, InstructionSpec],
 ) -> dict[str, list[ConcreteInstructionCase]]:
     by_instruction: dict[str, list[ConcreteInstructionCase]] = defaultdict(list)
-    for name, spec in sorted(specs.items()):
+    for _, spec in sorted(specs.items()):
         if _has_unsupported_implicit_memory_access(
-            name, spec.implicit_reads, spec.implicit_writes
+            spec.name, spec.implicit_reads, spec.implicit_writes
         ):
             continue
         for form in spec.args:
             for case in _build_concrete_cases(
-                name,
+                spec.name,
                 form,
                 implicit_reads=spec.implicit_reads,
                 implicit_writes=spec.implicit_writes,
