@@ -131,6 +131,12 @@ def insert_test_case(
     return row[0]
 
 
+def existing_test_case_instructions(conn: psycopg.Connection) -> set[str]:
+    """The instruction text of every test case already in the corpus."""
+    rows = conn.execute("SELECT instruction FROM test_cases").fetchall()
+    return {row[0] for row in rows}
+
+
 def append_test_case_states(
     conn: psycopg.Connection,
     instruction: str,
