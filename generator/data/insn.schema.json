@@ -104,6 +104,11 @@
           "type": "boolean"
         },
 
+        "avx": {
+          "description": "Whether this is a VEX-encoded form. Its xmm and ymm operands are backed by the 256-bit ymmN state fields, so the zeroing of the upper half is observable, and the write-only register destination is seeded with one value instead of swept.",
+          "type": "boolean"
+        },
+
         "undefined_flags": {
           "description": "Architectural flags that are undefined after executing the instruction.",
           "type": "array",

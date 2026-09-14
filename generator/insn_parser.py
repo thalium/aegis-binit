@@ -37,6 +37,9 @@ class InstructionSpec:
     # and denormal controls. Defaulted so callers that build a spec by hand
     # need not know about it.
     mxcsr: bool = False
+    # Optional: VEX-encoded forms. Their vector operands are backed by the
+    # 256-bit `ymmN` state fields and the register destination is seeded.
+    avx: bool = False
 
 
 @dataclass(frozen=True)
@@ -181,6 +184,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         "stack_write",
         "value_pool",
         "mxcsr",
+        "avx",
         "undefined_flags",
         "control_flow",
     }
@@ -218,6 +222,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
     )
     value_pool = _validate_value_pool(spec.get("value_pool"), f"{path}.value_pool")
     mxcsr = _validate_optional_bool(spec.get("mxcsr"), f"{path}.mxcsr")
+    avx = _validate_optional_bool(spec.get("avx"), f"{path}.avx")
 
     return InstructionSpec(
         name=name,
@@ -229,6 +234,7 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         stack_write=stack_write,
         value_pool=value_pool,
         mxcsr=mxcsr,
+        avx=avx,
         undefined_flags=undefined_flags,
         control_flow=control_flow,
         source_key=name,
@@ -300,6 +306,7 @@ def parse_instruction_json(
                 stack_write=base_spec.stack_write,
                 value_pool=base_spec.value_pool,
                 mxcsr=base_spec.mxcsr,
+                avx=base_spec.avx,
                 undefined_flags=base_spec.undefined_flags,
                 control_flow=base_spec.control_flow,
                 source_key=key,

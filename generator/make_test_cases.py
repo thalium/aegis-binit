@@ -228,6 +228,106 @@ XMM_VALUES = tuple(
 
 MASK128 = (1 << 128) - 1
 
+# --- AVX / AVX2 --------------------------------------------------------------
+# YMM registers are 256 bits, transported as 64 hexadecimal digits. Every XMM
+# pattern is doubled into both 128-bit halves, so the lane boundaries and the
+# float classes reach the upper half a VEX.256 form computes on; the
+# asymmetric vectors are the only ones that catch a lift confusing the two
+# halves, and the mixed vectors meet a different float class in every lane.
+
+
+def _ymm_from_halves(low: int, high: int) -> int:
+    return (low & MASK128) | ((high & MASK128) << 128)
+
+
+def _f32x8(lanes: tuple[int, ...]) -> int:
+    assert len(lanes) == 8
+    return _ymm_from_halves(_f32x4(lanes[:4]), _f32x4(lanes[4:]))
+
+
+def _f64x4(lanes: tuple[int, ...]) -> int:
+    assert len(lanes) == 4
+    return _ymm_from_halves(_f64x2(lanes[:2]), _f64x2(lanes[2:]))
+
+
+YMM_VALUES = tuple(
+    dict.fromkeys(
+        (
+            # 1. XMM patterns doubled into both halves.
+            *(_ymm_from_halves(value, value) for value in XMM_VALUES),
+            # 2. Asymmetric halves.
+            _ymm_from_halves(0x0102040810204080 | (0x0102040810204080 << 64), 0),
+            _ymm_from_halves(0, 0x0102040810204080 | (0x0102040810204080 << 64)),
+            _ymm_from_halves(MASK128, 0),
+            # 3. A different float class in every lane.
+            _f32x8(SSE_F32_SPECIALS[:8]),
+            _f32x8(SSE_F32_SPECIALS[3:11]),
+            _f64x4(SSE_F64_SPECIALS[:4]),
+            _f64x4(SSE_F64_SPECIALS[5:9]),
+        )
+    )
+)
+
+# A VEX-encoded register destination is always written in full: the
+# instruction never reads it and bits above the operand width are zeroed. It
+# is seeded with one value instead of swept - a sweep would multiply every
+# three-operand case by the pool for nothing - and the seed has a distinct
+# byte in every position so a lane or an upper half the lift leaves alone
+# shows up as the seed byte.
+YMM_DEST_SEED = int.from_bytes(bytes(range(0x20, 0x40)), "little")
+
+# VEX forms whose first operand is a source, not the written destination:
+# compares that only set flags or an implicit register, and the RDI-relative
+# masked store.
+AVX_SOURCE_FIRST_OPERAND_OPS = frozenset(
+    {
+        "VPTEST",
+        "VCOMISS",
+        "VCOMISD",
+        "VUCOMISS",
+        "VUCOMISD",
+        "VMASKMOVDQU",
+        "VPCMPESTRI",
+        "VPCMPESTRM",
+        "VPCMPISTRI",
+        "VPCMPISTRM",
+    }
+)
+
+# Blend and masked-move masks: only the sign bit of each lane is consulted,
+# so a mask operand sweeps a few lane-select patterns instead of the whole
+# pool. Operand index of the mask per instruction.
+AVX_MASK_OPERANDS = {
+    "VBLENDVPS": 3,
+    "VBLENDVPD": 3,
+    "VPBLENDVB": 3,
+    "VMASKMOVPS": 1,
+    "VMASKMOVPD": 1,
+    "VPMASKMOVD": 1,
+    "VPMASKMOVQ": 1,
+}
+
+YMM_MASK_VALUES = (
+    0,
+    (1 << 256) - 1,
+    int.from_bytes(bytes([0x80, 0x00] * 16), "little"),  # alternate bytes
+    int.from_bytes(bytes([0x00] * 4 + [0x80] * 4) * 4, "little"),  # alternate dwords
+    int.from_bytes(bytes([0x80] * 8 + [0x00] * 8) * 2, "little"),  # alternate qwords
+    _ymm_from_halves(MASK128, 0),  # low half only
+    _ymm_from_halves(0, MASK128),  # high half only
+)
+
+# The VEX compares take all 32 predicates, the legacy forms only 8.
+AVX_CMP_PREDICATE_OPS = frozenset({"VCMPPS", "VCMPPD", "VCMPSS", "VCMPSD"})
+
+AVX_CMP_PREDICATE_VALUES = tuple(range(32))
+
+# Compares produce no rounded result: of the MXCSR controls only DAZ can
+# change what they see, so their sweep is the default word and DAZ.
+AVX_COMPARE_MXCSR_OPS = AVX_CMP_PREDICATE_OPS | frozenset(
+    {"VCOMISS", "VCOMISD", "VUCOMISS", "VUCOMISD"}
+)
+
 # MXCSR sweep for floating-point SSE forms. Every exception is masked, so no
 # #XM is raised and the difference between the words is purely the rounding
 # mode and the denormal handling.
@@ -248,7 +348,16 @@ CMP_PREDICATE_VALUES = tuple(range(8))
 # 8 flag words, each carrying a 512-byte scratch image - past Postgres's
 # 256 MB jsonb row limit for nothing.
 WHOLE_REGISTER_WRITE_OPS = frozenset(
-    {"PCMPESTRI", "PCMPESTRM", "PCMPISTRI", "PCMPISTRM"}
+    {
+        "PCMPESTRI",
+        "PCMPESTRM",
+        "PCMPISTRI",
+        "PCMPISTRM",
+        "VPCMPESTRI",
+        "VPCMPESTRM",
+        "VPCMPISTRI",
+        "VPCMPISTRM",
+    }
 )
 
 MXCSR_DEFAULT = 0x1F80
@@ -260,6 +369,8 @@ MXCSR_VALUES = (
     0x9F80,  # flush-to-zero
     0x1FC0,  # denormals-are-zero
 )
+
+MXCSR_DAZ = 0x1FC0
 
 # --- x87 ---------------------------------------------------------------------
 # Raw 80-bit encodings, held as integers; the serializer renders them as the
@@ -375,6 +486,7 @@ PTR_PREFIX = {
     32: "dword ptr ",
     64: "qword ptr ",
     128: "xmmword ptr ",
+    256: "ymmword ptr ",
 }
 
 # MMX register operands. `mm` selects a distinct register per operand index so
@@ -388,6 +500,12 @@ MMX_REGISTERS = ("mm0", "mm1", "mm2", "mm3")
 # into the destination and hide the semantics under test.
 XMM_REGISTERS = ("xmm1", "xmm2", "xmm3", "xmm4")
 
+# YMM register operands follow the same per-index selection. A VEX-encoded
+# `xmm` operand also names its `ymmN` state field: the instruction zeroes the
+# upper half of the destination, which is only observable when the state
+# carries all 256 bits.
+YMM_REGISTERS = ("ymm1", "ymm2", "ymm3", "ymm4")
+
 # Combined register-or-memory SSE operand tokens, mapped to their width in
 # bits. They expand the way `r/m64` does: one register variant plus the
 # addressing forms, except that the memory side rides `scratch_memory`.
@@ -396,6 +514,11 @@ XMM_MEMORY_TOKENS = {
     "xmm/m64": 64,
     "xmm/m32": 32,
     "xmm/m16": 16,
+    "xmm/m8": 8,
+}
+
+YMM_MEMORY_TOKENS = {
+    "ymm/m256": 256,
 }
 
 # Memory-only 128-bit operands (LDDQU, MOVNTDQA, CMPXCHG16B). They have no
@@ -403,6 +526,7 @@ XMM_MEMORY_TOKENS = {
 # 8-byte word and cannot back a 16-byte access.
 SSE_MEMORY_ONLY_TOKENS = {
     "m128": 128,
+    "m256": 256,
 }
 
 # Offset of an SSE memory operand within the 512-byte scratch window, so the
@@ -579,11 +703,21 @@ XMM_REGISTER_FIELDS = frozenset(f"xmm{index}" for index in range(16))
 
 XMM_REGISTER_BYTES = 16
 
+YMM_REGISTER_FIELDS = frozenset(f"ymm{index}" for index in range(16))
+
+YMM_REGISTER_BYTES = 32
+
 
 def _encode_xmm_register(value: int) -> str:
     if not 0 <= value < (1 << 128):
         raise ValueError(f"xmm register value out of range: {value:#x}")
     return value.to_bytes(XMM_REGISTER_BYTES, "little").hex()
+
+
+def _encode_ymm_register(value: int) -> str:
+    if not 0 <= value < (1 << 256):
+        raise ValueError(f"ymm register value out of range: {value:#x}")
+    return value.to_bytes(YMM_REGISTER_BYTES, "little").hex()
 
 
 
@@ -602,8 +736,10 @@ def _encode_state_value(name: str, value: int | str) -> int | str:
         return _encode_x87_register(value)
     if name in XMM_REGISTER_FIELDS:
         return _encode_xmm_register(value)
+    if name in YMM_REGISTER_FIELDS:
+        return _encode_ymm_register(value)
     if not 0 <= value <= MASK64:
-        # Everything but `x87_rN` and `xmmN` rides a 64-bit field. A wider value would
+        # Everything but `x87_rN`, `xmmN` and `ymmN` rides a 64-bit field. A wider value would
         # serialize as a JSON number the client decodes as a float, so catch
         # it here rather than at the hardware boundary.
         raise ValueError(
@@ -698,6 +834,10 @@ def _operand_bits(token: str) -> int | None:
         return 128
     if _is_xmm_memory(token):
         return XMM_MEMORY_TOKENS[token]
+    if _is_ymm_register(token):
+        return 256
+    if _is_ymm_memory(token):
+        return YMM_MEMORY_TOKENS[token]
     if _is_x87_register(token):
         return 80
     if _is_x87_memory(token):
@@ -730,6 +870,22 @@ def _is_xmm_memory(token: str) -> bool:
     return token in XMM_MEMORY_TOKENS
 
 
+def _is_ymm_register(token: str) -> bool:
+    return token == "ymm"
+
+
+def _is_ymm_memory(token: str) -> bool:
+    return token in YMM_MEMORY_TOKENS
+
+
+def _is_vector_register(token: str) -> bool:
+    return _is_xmm_register(token) or _is_ymm_register(token)
+
+
+def _is_vector_memory(token: str) -> bool:
+    return _is_xmm_memory(token) or _is_ymm_memory(token)
+
+
 def _is_x87_register(token: str) -> bool:
     return token in {"st", "sti"}
 
@@ -745,9 +901,9 @@ def _is_x87_image(token: str) -> bool:
 def _supports_memory(token: str) -> bool:
     if _is_mmx_register(token) or _is_x87_register(token):
         return False
-    if _is_xmm_register(token):
+    if _is_vector_register(token):
         return False
-    if _is_xmm_memory(token):
+    if _is_vector_memory(token):
         return True
     if _is_x87_memory(token) or _is_x87_image(token):
         return True
@@ -801,6 +957,8 @@ def _memory_pointer_prefix(token: str) -> str:
         return X87_MEMORY_TOKENS[token][0]
     if _is_xmm_memory(token):
         return PTR_PREFIX[XMM_MEMORY_TOKENS[token]]
+    if _is_ymm_memory(token):
+        return PTR_PREFIX[YMM_MEMORY_TOKENS[token]]
     if _is_x87_image(token):
         return ""
     bits = _operand_bits(token)
@@ -1043,6 +1201,24 @@ def _xmm_variant(operand_index: int) -> OperandVariant:
     )
 
 
+def _avx_register_variant(token: str, operand_index: int, op: str) -> OperandVariant:
+    """A VEX-encoded `xmm` or `ymm` operand, backed by its `ymmN` state field.
+
+    The first operand of a VEX form is its write-only destination unless the
+    instruction is one of the compares, so it is seeded rather than swept.
+    """
+    registers = YMM_REGISTERS if _is_ymm_register(token) else XMM_REGISTERS
+    register = registers[operand_index % len(registers)]
+    field = f"ymm{register[3:]}"
+    if operand_index == 0 and op.upper() not in AVX_SOURCE_FIRST_OPERAND_OPS:
+        values: tuple[int, ...] = (YMM_DEST_SEED,)
+    elif AVX_MASK_OPERANDS.get(op.upper()) == operand_index:
+        values = YMM_MASK_VALUES
+    else:
+        values = YMM_VALUES
+    return OperandVariant(asm=register, varying_fields=(StateField(field, values),))
+
+
 def _sse_memory_images(bits: int) -> tuple[str, ...]:
     """The `scratch_memory` windows seeded for one SSE memory operand.
 
@@ -1055,8 +1231,9 @@ def _sse_memory_images(bits: int) -> tuple[str, ...]:
 
     width = bits // 8
     mask = (1 << bits) - 1
+    pool = YMM_VALUES if bits > 128 else XMM_VALUES
     images: list[str] = []
-    for value in dict.fromkeys(value & mask for value in XMM_VALUES):
+    for value in dict.fromkeys(value & mask for value in pool):
         data = bytearray([SCRATCH_FILL] * SCRATCH_MEMORY_SIZE)
         data[SSE_OPERAND_OFFSET : SSE_OPERAND_OFFSET + width] = value.to_bytes(
             width, "little"
@@ -1073,7 +1250,11 @@ def _sse_memory_variants(token: str) -> list[OperandVariant]:
     arithmetic here, and the full displacement matrix is already covered by
     the general-purpose corpus.
     """
-    bits = XMM_MEMORY_TOKENS.get(token) or SSE_MEMORY_ONLY_TOKENS[token]
+    bits = (
+        XMM_MEMORY_TOKENS.get(token)
+        or YMM_MEMORY_TOKENS.get(token)
+        or SSE_MEMORY_ONLY_TOKENS[token]
+    )
     images = _sse_memory_images(bits)
     field = StateField("scratch_memory", images)
     return [
@@ -1112,6 +1293,18 @@ def _xmm_memory_variants(token: str, operand_index: int) -> list[OperandVariant]
     return [_xmm_variant(operand_index), *_sse_memory_variants(token)]
 
 
+def _avx_memory_variants(
+    token: str, operand_index: int, op: str
+) -> list[OperandVariant]:
+    """`xmm/mN` and `ymm/m256` under VEX: the register form is backed by the
+    256-bit state field and the memory forms ride the scratch window."""
+    register_token = "ymm" if _is_ymm_memory(token) else "xmm"
+    absolute, _base, sib = _sse_memory_variants(token)
+    # Two addressing forms: the absolute one and the base+index one, which
+    # exercises both VEX.B and VEX.X. The GPR corpus covers the rest.
+    return [_avx_register_variant(register_token, operand_index, op), absolute, sib]
+
+
 def _x87_variants(token: str, top: int) -> list[OperandVariant]:
     """Resolves a logical x87 operand against a TOP fixed for this case.
 
@@ -1144,6 +1337,7 @@ def _operand_variants(
     op: str = "",
     bit_index_memory: bool = False,
     bit_index_register: bool = False,
+    avx: bool = False,
 ) -> list[OperandVariant]:
     operand_state_values = CONTROL_FLOW_TARGET_VALUES if control_flow else state_values
     if bit_index_register:
@@ -1155,11 +1349,20 @@ def _operand_variants(
     if _is_mmx_register(token):
         return [_mmx_variant(operand_index)]
 
+    if avx and _is_vector_register(token):
+        return [_avx_register_variant(token, operand_index, op)]
+
+    if avx and _is_vector_memory(token):
+        return _avx_memory_variants(token, operand_index, op)
+
     if _is_xmm_register(token):
         return [_xmm_variant(operand_index)]
 
     if _is_xmm_memory(token):
         return _xmm_memory_variants(token, operand_index)
+
+    if _is_ymm_register(token) or _is_ymm_memory(token):
+        raise ValueError(f"{token} operands need an AVX spec: {op}")
 
     if _is_x87_register(token):
         return _x87_variants(token, top)
@@ -1167,7 +1370,7 @@ def _operand_variants(
     if _is_x87_memory(token):
         operand_state_values = _x87_memory_values(token)
 
-    if op.upper() == "LDMXCSR":
+    if op.upper() in {"LDMXCSR", "VLDMXCSR"}:
         # The word is loaded straight into MXCSR, whose bits 16-31 are
         # reserved and fault when set, so only the sweep values are legal.
         operand_state_values = MXCSR_VALUES
@@ -1182,6 +1385,11 @@ def _operand_variants(
             return [
                 OperandVariant(asm=_format_immediate(value, bits))
                 for value in CMP_PREDICATE_VALUES
+            ]
+        if op.upper() in AVX_CMP_PREDICATE_OPS:
+            return [
+                OperandVariant(asm=_format_immediate(value, bits))
+                for value in AVX_CMP_PREDICATE_VALUES
             ]
         values = (
             _many_operand_immediate_values(bits)
@@ -1199,6 +1407,9 @@ def _operand_variants(
     if token in SSE_MEMORY_ONLY_TOKENS:
         if memory_index is None:
             raise ValueError(f"memory index required for {token}")
+        if avx:
+            absolute, _base, sib = _sse_memory_variants(token)
+            return [absolute, sib]
         return _sse_memory_variants(token)
 
     if _supports_memory(token):
@@ -1209,7 +1420,7 @@ def _operand_variants(
                 f"r{token[3:]}", operand_index, operand_state_values
             )
             return [register, *_bit_index_memory_variants(token)]
-        if _is_x87_memory(token) or op.upper() == "LDMXCSR":
+        if _is_x87_memory(token) or op.upper() in {"LDMXCSR", "VLDMXCSR"}:
             # Every exceptional encoding must reach every addressing form: for
             # typed x87 memory (and the MXCSR word) the value class matters
             # more than the address arithmetic, so the pool is not
@@ -1265,6 +1476,7 @@ LOGICAL_FIELD_VALUES: dict[str, tuple[int, ...]] = {
     **{name: X87_F80_VALUES for name in sorted(X87_REGISTER_FIELDS)},
     **{f"mm{index}": MMX_VALUES for index in range(8)},
     **{name: XMM_VALUES for name in sorted(XMM_REGISTER_FIELDS)},
+    **{name: YMM_VALUES for name in sorted(YMM_REGISTER_FIELDS)},
     "mxcsr": MXCSR_VALUES,
 }
 
@@ -1282,6 +1494,7 @@ NON_REGISTER_STATE_FIELDS = frozenset(
         *X87_REGISTER_FIELDS,
         *(f"mm{index}" for index in range(8)),
         *XMM_REGISTER_FIELDS,
+        *YMM_REGISTER_FIELDS,
         "mxcsr",
     }
 )
@@ -1411,7 +1624,7 @@ def _canonical_implicit_state_field(name: str) -> str:
         return "flag"
     if normalized in NON_REGISTER_STATE_FIELDS:
         return normalized
-    if normalized in XMM_REGISTER_FIELDS:
+    if normalized in XMM_REGISTER_FIELDS or normalized in YMM_REGISTER_FIELDS:
         return normalized
     return _parent_register(normalized)
 
@@ -1476,6 +1689,12 @@ def _implicit_state_fields(
             # is pinned, or it multiplies every case by the pool for nothing.
             fields[field_name] = StateField(
                 field_name, XMM_VALUES[:1] if write_only else XMM_VALUES
+            )
+        elif field_name in YMM_REGISTER_FIELDS:
+            # Same rule for the VEX forms; the write-only seed has a populated
+            # upper half so VZERO* and VPCMP*STRM's zeroing is observable.
+            fields[field_name] = StateField(
+                field_name, (YMM_DEST_SEED,) if write_only else YMM_VALUES
             )
         elif field_name in LOGICAL_FIELD_VALUES:
             fields[field_name] = StateField(
@@ -1558,7 +1777,7 @@ def _implicit_fixed_state(
         # offset so the loaded value identifies the offset that was read.
         fixed_state["rbx"] = TEST_MEMORY_ADDRESS
         fixed_state["scratch_memory"] = _xlat_table_image()
-    if op.upper() in {"MASKMOVQ", "MASKMOVDQU"}:
+    if op.upper() in {"MASKMOVQ", "MASKMOVDQU", "VMASKMOVDQU"}:
         # The selected bytes are stored to [RDI]; sweeping it would fault
         # instead of exercising the mask. The window is seeded so the bytes
         # the mask leaves alone are observable next to the ones it writes.
@@ -1642,6 +1861,7 @@ def _build_concrete_cases(
     control_flow: bool = False,
     value_pool: str = "default",
     mxcsr: bool = False,
+    avx: bool = False,
 ) -> list[ConcreteInstructionCase]:
     if _seeds_whole_mmx_file(operand_tokens, value_pool):
         seeded: list[ConcreteInstructionCase] = []
@@ -1656,6 +1876,7 @@ def _build_concrete_cases(
                 control_flow=control_flow,
                 value_pool=value_pool,
                 mxcsr=mxcsr,
+                avx=avx,
             ):
                 fixed = dict(case.fixed_state)
                 _merge_fixed_state(fixed, _mmx_file_fixed_state(seed))
@@ -1686,6 +1907,7 @@ def _build_concrete_cases(
                     top=top,
                     tag_class=tag_class,
                     mxcsr=mxcsr,
+                    avx=avx,
                 )
                 if tag_class == "empty":
                     built = [_collapse_x87_register_sweeps(c) for c in built]
@@ -1702,6 +1924,7 @@ def _build_concrete_cases(
         value_pool=value_pool,
         top=0,
         mxcsr=mxcsr,
+        avx=avx,
     )
 
 
@@ -1718,6 +1941,7 @@ def _build_concrete_cases_for_top(
     top: int = 0,
     tag_class: str = "full",
     mxcsr: bool = False,
+    avx: bool = False,
 ) -> list[ConcreteInstructionCase]:
     variant_groups: list[list[OperandVariant]] = []
     stack_memory = stack_read or stack_write
@@ -1749,6 +1973,7 @@ def _build_concrete_cases_for_top(
                 bit_index_register=_is_bit_index_register(
                     op, operand_tokens, operand_index
                 ),
+                avx=avx,
             )
         )
 
@@ -1766,6 +1991,11 @@ def _build_concrete_cases_for_top(
         return []
 
     string_memory_fields = _string_memory_fields(op, operand_tokens)
+    if avx:
+        # A VEX form that names an implicit XMM register writes all 256 bits
+        # of it, so its state field is the YMM one.
+        implicit_reads = [_avx_implicit_field(name) for name in implicit_reads or ()]
+        implicit_writes = [_avx_implicit_field(name) for name in implicit_writes or ()]
     implicit_fields = _implicit_state_fields(
         implicit_reads or (),
         implicit_writes or (),
@@ -1835,7 +2065,12 @@ def _build_concrete_cases_for_top(
             # the FTZ/DAZ controls change what they compute. Integer SSE never
             # reads it, so the key stays absent there and the client applies
             # its own default rather than multiplying the corpus by six.
-            _merge_state_field(field_map, StateField("mxcsr", MXCSR_VALUES))
+            mxcsr_values = (
+                (MXCSR_DEFAULT, MXCSR_DAZ)
+                if op.upper() in AVX_COMPARE_MXCSR_OPS
+                else MXCSR_VALUES
+            )
+            _merge_state_field(field_map, StateField("mxcsr", mxcsr_values))
 
         for memory_field in string_memory_fields:
             _merge_state_field(
@@ -1874,6 +2109,13 @@ def _state_count_for_case(case: ConcreteInstructionCase) -> int:
     for field in case.varying_fields:
         count *= len(field.values)
     return count
+
+
+def _avx_implicit_field(name: str) -> str:
+    normalized = name.lower()
+    if normalized in XMM_REGISTER_FIELDS:
+        return f"ymm{normalized[3:]}"
+    return name
 
 
 def _has_unsupported_implicit_memory_access(
@@ -1956,6 +2198,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 control_flow=spec.control_flow,
                 value_pool=spec.value_pool,
                 mxcsr=spec.mxcsr,
+                avx=spec.avx,
             )
             concrete_cases_by_form[(instruction_name, tuple(operands))] = cases
             for case in cases:
