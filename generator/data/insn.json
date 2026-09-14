@@ -7252,5 +7252,4264 @@
       "rcx"
     ],
     "url": "https://www.felixcloutier.com/x86/xsetbv"
+  },
+  "VADDPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/addpd"
+  },
+  "VADDPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/addps"
+  },
+  "VADDSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/addsd"
+  },
+  "VADDSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/addss"
+  },
+  "VADDSUBPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/addsubpd"
+  },
+  "VADDSUBPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/addsubps"
+  },
+  "VANDPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/andpd"
+  },
+  "VANDPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/andps"
+  },
+  "VANDNPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/andnpd"
+  },
+  "VANDNPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/andnps"
+  },
+  "VBLENDPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/blendpd"
+  },
+  "VBLENDPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/blendps"
+  },
+  "VBLENDVPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/blendvpd"
+  },
+  "VBLENDVPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/blendvps"
+  },
+  "VCOMISD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "implicit_writes": [
+      "flag"
+    ],
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/comisd"
+  },
+  "VCOMISS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "implicit_writes": [
+      "flag"
+    ],
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/comiss"
+  },
+  "VCVTDQ2PD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtdq2pd"
+  },
+  "VCVTDQ2PS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtdq2ps"
+  },
+  "VCVTPD2DQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm"
+      ],
+      [
+        "xmm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtpd2dq"
+  },
+  "VCVTPD2DQX": {
+    "args": [
+      [
+        "xmm",
+        "m128"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtpd2dq"
+  },
+  "VCVTPD2PS": {
+    "args": [
+      [
+        "xmm",
+        "xmm"
+      ],
+      [
+        "xmm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtpd2ps"
+  },
+  "VCVTPD2PSX": {
+    "args": [
+      [
+        "xmm",
+        "m128"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtpd2ps"
+  },
+  "VCVTPS2DQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtps2dq"
+  },
+  "VCVTPS2PD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtps2pd"
+  },
+  "VCVTSD2SI": {
+    "args": [
+      [
+        "r32",
+        "xmm/m64"
+      ],
+      [
+        "r64",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtsd2si"
+  },
+  "VCVTSD2SS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtsd2ss"
+  },
+  "VCVTSI2SD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "r/m32"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "r/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtsi2sd"
+  },
+  "VCVTSI2SS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "r/m32"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "r/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtsi2ss"
+  },
+  "VCVTSS2SD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtss2sd"
+  },
+  "VCVTSS2SI": {
+    "args": [
+      [
+        "r32",
+        "xmm/m32"
+      ],
+      [
+        "r64",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvtss2si"
+  },
+  "VCVTTPD2DQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm"
+      ],
+      [
+        "xmm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvttpd2dq"
+  },
+  "VCVTTPD2DQX": {
+    "args": [
+      [
+        "xmm",
+        "m128"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvttpd2dq"
+  },
+  "VCVTTPS2DQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvttps2dq"
+  },
+  "VCVTTSD2SI": {
+    "args": [
+      [
+        "r32",
+        "xmm/m64"
+      ],
+      [
+        "r64",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvttsd2si"
+  },
+  "VCVTTSS2SI": {
+    "args": [
+      [
+        "r32",
+        "xmm/m32"
+      ],
+      [
+        "r64",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cvttss2si"
+  },
+  "VDIVPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/divpd"
+  },
+  "VDIVPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/divps"
+  },
+  "VDIVSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/divsd"
+  },
+  "VDIVSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/divss"
+  },
+  "VDPPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/dppd"
+  },
+  "VDPPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/dpps"
+  },
+  "VEXTRACTPS": {
+    "args": [
+      [
+        "r/m32",
+        "xmm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/extractps"
+  },
+  "VHADDPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/haddpd"
+  },
+  "VHADDPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/haddps"
+  },
+  "VHSUBPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/hsubpd"
+  },
+  "VHSUBPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/hsubps"
+  },
+  "VINSERTPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/insertps"
+  },
+  "VLDDQU": {
+    "args": [
+      [
+        "xmm",
+        "m128"
+      ],
+      [
+        "ymm",
+        "m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/lddqu"
+  },
+  "VLDMXCSR": {
+    "args": [
+      [
+        "m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/ldmxcsr"
+  },
+  "VMASKMOVDQU": {
+    "args": [
+      [
+        "xmm",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "implicit_reads": [
+      "rdi"
+    ],
+    "url": "https://www.felixcloutier.com/x86/maskmovdqu"
+  },
+  "VMAXPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/maxpd"
+  },
+  "VMAXPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/maxps"
+  },
+  "VMAXSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/maxsd"
+  },
+  "VMAXSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/maxss"
+  },
+  "VMINPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/minpd"
+  },
+  "VMINPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/minps"
+  },
+  "VMINSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/minsd"
+  },
+  "VMINSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/minss"
+  },
+  "VMOVD": {
+    "args": [
+      [
+        "xmm",
+        "r/m32"
+      ],
+      [
+        "r/m32",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movd:movq"
+  },
+  "VMOVQ": {
+    "args": [
+      [
+        "xmm",
+        "r64"
+      ],
+      [
+        "r64",
+        "xmm"
+      ],
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "m64",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movq"
+  },
+  "VMOVDDUP": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movddup"
+  },
+  "VMOVDQU": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movdqu:vmovdqu8:vmovdqu16:vmovdqu32:vmovdqu64"
+  },
+  "VMOVHLPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movhlps"
+  },
+  "VMOVHPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m64"
+      ],
+      [
+        "m64",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movhpd"
+  },
+  "VMOVHPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m64"
+      ],
+      [
+        "m64",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movhps"
+  },
+  "VMOVLHPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movlhps"
+  },
+  "VMOVLPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m64"
+      ],
+      [
+        "m64",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movlpd"
+  },
+  "VMOVLPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m64"
+      ],
+      [
+        "m64",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movlps"
+  },
+  "VMOVMSKPD": {
+    "args": [
+      [
+        "r32",
+        "xmm"
+      ],
+      [
+        "r32",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movmskpd"
+  },
+  "VMOVMSKPS": {
+    "args": [
+      [
+        "r32",
+        "xmm"
+      ],
+      [
+        "r32",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movmskps"
+  },
+  "VMOVNTDQA": {
+    "args": [
+      [
+        "xmm",
+        "m128"
+      ],
+      [
+        "ymm",
+        "m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movntdqa"
+  },
+  "VMOVNTDQ": {
+    "args": [
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movntdq"
+  },
+  "VMOVNTPD": {
+    "args": [
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movntpd"
+  },
+  "VMOVNTPS": {
+    "args": [
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movntps"
+  },
+  "VMOVSHDUP": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movshdup"
+  },
+  "VMOVSLDUP": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movsldup"
+  },
+  "VMOVSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm"
+      ],
+      [
+        "xmm",
+        "m32"
+      ],
+      [
+        "m32",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movss"
+  },
+  "VMOVUPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movupd"
+  },
+  "VMPSADBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/mpsadbw"
+  },
+  "VMULPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/mulpd"
+  },
+  "VMULPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/mulps"
+  },
+  "VMULSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/mulsd"
+  },
+  "VMULSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/mulss"
+  },
+  "VORPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/orpd"
+  },
+  "VORPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/orps"
+  },
+  "VPABSB": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pabsb:pabsw:pabsd:pabsq"
+  },
+  "VPABSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pabsb:pabsw:pabsd:pabsq"
+  },
+  "VPABSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pabsb:pabsw:pabsd:pabsq"
+  },
+  "VPACKSSWB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/packsswb:packssdw"
+  },
+  "VPACKSSDW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/packsswb:packssdw"
+  },
+  "VPACKUSDW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/packusdw"
+  },
+  "VPACKUSWB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/packuswb"
+  },
+  "VPADDB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq"
+  },
+  "VPADDW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq"
+  },
+  "VPADDD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq"
+  },
+  "VPADDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq"
+  },
+  "VPADDSB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddsb:paddsw"
+  },
+  "VPADDSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddsb:paddsw"
+  },
+  "VPADDUSB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddusb:paddusw"
+  },
+  "VPADDUSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/paddusb:paddusw"
+  },
+  "VPALIGNR": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/palignr"
+  },
+  "VPAND": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pand"
+  },
+  "VPANDN": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pandn"
+  },
+  "VPAVGB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pavgb:pavgw"
+  },
+  "VPAVGW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pavgb:pavgw"
+  },
+  "VPBLENDVB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pblendvb"
+  },
+  "VPBLENDW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pblendw"
+  },
+  "VPCMPEQB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpeqb:pcmpeqw:pcmpeqd"
+  },
+  "VPCMPEQW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpeqb:pcmpeqw:pcmpeqd"
+  },
+  "VPCMPEQD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpeqb:pcmpeqw:pcmpeqd"
+  },
+  "VPCMPGTB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpgtb:pcmpgtw:pcmpgtd"
+  },
+  "VPCMPGTW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpgtb:pcmpgtw:pcmpgtd"
+  },
+  "VPCMPGTD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpgtb:pcmpgtw:pcmpgtd"
+  },
+  "VPCMPGTQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpgtq"
+  },
+  "VPEXTRB": {
+    "args": [
+      [
+        "r32",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "m8",
+        "xmm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pextrb:pextrd:pextrq"
+  },
+  "VPEXTRD": {
+    "args": [
+      [
+        "r32",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "m32",
+        "xmm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pextrb:pextrd:pextrq"
+  },
+  "VPEXTRQ": {
+    "args": [
+      [
+        "r/m64",
+        "xmm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pextrb:pextrd:pextrq"
+  },
+  "VPEXTRW": {
+    "args": [
+      [
+        "r32",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "m16",
+        "xmm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pextrw"
+  },
+  "VPHADDW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/phaddw:phaddd"
+  },
+  "VPHADDD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/phaddw:phaddd"
+  },
+  "VPHADDSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/phaddsw"
+  },
+  "VPHMINPOSUW": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/phminposuw"
+  },
+  "VPHSUBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/phsubw:phsubd"
+  },
+  "VPHSUBD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/phsubw:phsubd"
+  },
+  "VPHSUBSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/phsubsw"
+  },
+  "VPINSRB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "r32",
+        "imm8"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "m8",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pinsrb:pinsrd:pinsrq"
+  },
+  "VPINSRD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "r/m32",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pinsrb:pinsrd:pinsrq"
+  },
+  "VPINSRQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "r/m64",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pinsrb:pinsrd:pinsrq"
+  },
+  "VPINSRW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "r32",
+        "imm8"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "m16",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pinsrw"
+  },
+  "VPMADDUBSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaddubsw"
+  },
+  "VPMADDWD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaddwd"
+  },
+  "VPMAXSB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaxsb:pmaxsw:pmaxsd:pmaxsq"
+  },
+  "VPMAXSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaxsw"
+  },
+  "VPMAXSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaxsb:pmaxsw:pmaxsd:pmaxsq"
+  },
+  "VPMAXUB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaxub"
+  },
+  "VPMAXUW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaxub:pmaxuw"
+  },
+  "VPMAXUD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmaxud:pmaxuq"
+  },
+  "VPMINSB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pminsb:pminsw"
+  },
+  "VPMINSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pminsw"
+  },
+  "VPMINSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pminsd:pminsq"
+  },
+  "VPMINUB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pminub"
+  },
+  "VPMINUW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pminub:pminuw"
+  },
+  "VPMINUD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pminud:pminuq"
+  },
+  "VPMOVSXBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovsx"
+  },
+  "VPMOVSXBD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ],
+      [
+        "ymm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovsx"
+  },
+  "VPMOVSXBQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m16"
+      ],
+      [
+        "ymm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovsx"
+  },
+  "VPMOVSXWD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovsx"
+  },
+  "VPMOVSXWQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ],
+      [
+        "ymm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovsx"
+  },
+  "VPMOVSXDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovsx"
+  },
+  "VPMOVZXBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovzx"
+  },
+  "VPMOVZXBD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ],
+      [
+        "ymm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovzx"
+  },
+  "VPMOVZXBQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m16"
+      ],
+      [
+        "ymm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovzx"
+  },
+  "VPMOVZXWD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovzx"
+  },
+  "VPMOVZXWQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ],
+      [
+        "ymm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovzx"
+  },
+  "VPMOVZXDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovzx"
+  },
+  "VPMULDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmuldq"
+  },
+  "VPMULHRSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmulhrsw"
+  },
+  "VPMULHUW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmulhuw"
+  },
+  "VPMULHW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmulhw"
+  },
+  "VPMULLD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmulld:pmullq"
+  },
+  "VPMULLW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmullw"
+  },
+  "VPMULUDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmuludq"
+  },
+  "VPOR": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/por"
+  },
+  "VPSADBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psadbw"
+  },
+  "VPSHUFB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pshufb"
+  },
+  "VPSHUFD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pshufd"
+  },
+  "VPSHUFHW": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pshufhw"
+  },
+  "VPSHUFLW": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pshuflw"
+  },
+  "VPSIGNB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psignb:psignw:psignd"
+  },
+  "VPSIGNW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psignb:psignw:psignd"
+  },
+  "VPSIGND": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psignb:psignw:psignd"
+  },
+  "VPSLLDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pslldq"
+  },
+  "VPSLLW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psllw:pslld:psllq"
+  },
+  "VPSLLD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psllw:pslld:psllq"
+  },
+  "VPSLLQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psllw:pslld:psllq"
+  },
+  "VPSRAW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psraw:psrad"
+  },
+  "VPSRAD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psraw:psrad"
+  },
+  "VPSRLDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psrldq"
+  },
+  "VPSRLW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psrlw:psrld:psrlq"
+  },
+  "VPSRLD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psrlw:psrld:psrlq"
+  },
+  "VPSRLQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psrlw:psrld:psrlq"
+  },
+  "VPSUBB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd"
+  },
+  "VPSUBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd"
+  },
+  "VPSUBD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd"
+  },
+  "VPSUBQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubb:psubw:psubd:psubq"
+  },
+  "VPSUBSB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubsb:psubsw"
+  },
+  "VPSUBSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubsb:psubsw"
+  },
+  "VPSUBUSB": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubusb:psubusw"
+  },
+  "VPSUBUSW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/psubusb:psubusw"
+  },
+  "VPTEST": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "implicit_writes": [
+      "flag"
+    ],
+    "url": "https://www.felixcloutier.com/x86/ptest"
+  },
+  "VPUNPCKHBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpckhbw:punpckhwd:punpckhdq:punpckhqdq"
+  },
+  "VPUNPCKHWD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpckhbw:punpckhwd:punpckhdq:punpckhqdq"
+  },
+  "VPUNPCKHDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpckhbw:punpckhwd:punpckhdq:punpckhqdq"
+  },
+  "VPUNPCKHQDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpckhbw:punpckhwd:punpckhdq:punpckhqdq"
+  },
+  "VPUNPCKLBW": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpcklbw:punpcklwd:punpckldq:punpcklqdq"
+  },
+  "VPUNPCKLWD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpcklbw:punpcklwd:punpckldq:punpcklqdq"
+  },
+  "VPUNPCKLDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpcklbw:punpcklwd:punpckldq:punpcklqdq"
+  },
+  "VPUNPCKLQDQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/punpcklbw:punpcklwd:punpckldq:punpcklqdq"
+  },
+  "VPXOR": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pxor"
+  },
+  "VROUNDPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/roundpd"
+  },
+  "VROUNDPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/roundps"
+  },
+  "VROUNDSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/roundsd"
+  },
+  "VROUNDSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/roundss"
+  },
+  "VSHUFPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/shufpd"
+  },
+  "VSHUFPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/shufps"
+  },
+  "VSQRTPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/sqrtpd"
+  },
+  "VSQRTPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/sqrtps"
+  },
+  "VSQRTSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/sqrtsd"
+  },
+  "VSQRTSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/sqrtss"
+  },
+  "VSTMXCSR": {
+    "args": [
+      [
+        "m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/stmxcsr"
+  },
+  "VSUBPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/subpd"
+  },
+  "VSUBPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/subps"
+  },
+  "VSUBSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/subsd"
+  },
+  "VSUBSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/subss"
+  },
+  "VUCOMISD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "implicit_writes": [
+      "flag"
+    ],
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/ucomisd"
+  },
+  "VUCOMISS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "implicit_writes": [
+      "flag"
+    ],
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/ucomiss"
+  },
+  "VUNPCKHPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/unpckhpd"
+  },
+  "VUNPCKHPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/unpckhps"
+  },
+  "VUNPCKLPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/unpcklpd"
+  },
+  "VUNPCKLPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/unpcklps"
+  },
+  "VBROADCASTSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ],
+      [
+        "ymm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vbroadcastss"
+  },
+  "VBROADCASTSD": {
+    "args": [
+      [
+        "ymm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vbroadcastsd"
+  },
+  "VBROADCASTF128": {
+    "args": [
+      [
+        "ymm",
+        "m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vbroadcastf128"
+  },
+  "VEXTRACTF128": {
+    "args": [
+      [
+        "xmm",
+        "ymm",
+        "imm8"
+      ],
+      [
+        "m128",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vextractf128"
+  },
+  "VINSERTF128": {
+    "args": [
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vinsertf128"
+  },
+  "VMASKMOVPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "m256"
+      ],
+      [
+        "m128",
+        "xmm",
+        "xmm"
+      ],
+      [
+        "m256",
+        "ymm",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vmaskmovps"
+  },
+  "VMASKMOVPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "m256"
+      ],
+      [
+        "m128",
+        "xmm",
+        "xmm"
+      ],
+      [
+        "m256",
+        "ymm",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vmaskmovpd"
+  },
+  "VPERM2F128": {
+    "args": [
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vperm2f128"
+  },
+  "VPERMILPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpermilpd"
+  },
+  "VPERMILPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpermilps"
+  },
+  "VXORPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/xorpd"
+  },
+  "VXORPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/xorps"
+  },
+  "VEXTRACTI128": {
+    "args": [
+      [
+        "xmm",
+        "ymm",
+        "imm8"
+      ],
+      [
+        "m128",
+        "ymm",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vextracti128"
+  },
+  "VPBLENDD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpblendd"
+  },
+  "VPBROADCASTB": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m8"
+      ],
+      [
+        "ymm",
+        "xmm/m8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpbroadcastb"
+  },
+  "VPBROADCASTW": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m16"
+      ],
+      [
+        "ymm",
+        "xmm/m16"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpbroadcastw"
+  },
+  "VPBROADCASTD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m32"
+      ],
+      [
+        "ymm",
+        "xmm/m32"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpbroadcastd"
+  },
+  "VPBROADCASTQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m64"
+      ],
+      [
+        "ymm",
+        "xmm/m64"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpbroadcastq"
+  },
+  "VBROADCASTI128": {
+    "args": [
+      [
+        "ymm",
+        "m128"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vbroadcasti128"
+  },
+  "VPERM2I128": {
+    "args": [
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vperm2i128"
+  },
+  "VPERMD": {
+    "args": [
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpermd"
+  },
+  "VPERMPD": {
+    "args": [
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpermpd"
+  },
+  "VPERMPS": {
+    "args": [
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpermps"
+  },
+  "VPERMQ": {
+    "args": [
+      [
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpermq"
+  },
+  "VPMASKMOVD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "m256"
+      ],
+      [
+        "m128",
+        "xmm",
+        "xmm"
+      ],
+      [
+        "m256",
+        "ymm",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpmaskmovd"
+  },
+  "VPMASKMOVQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "m256"
+      ],
+      [
+        "m128",
+        "xmm",
+        "xmm"
+      ],
+      [
+        "m256",
+        "ymm",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpmaskmovq"
+  },
+  "VPSLLVD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpsllvd"
+  },
+  "VPSLLVQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpsllvq"
+  },
+  "VPSRAVD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpsravd"
+  },
+  "VPSRLVD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpsrlvd"
+  },
+  "VPSRLVQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vpsrlvq"
+  },
+  "VMOVAPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movapd"
+  },
+  "VMOVAPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movaps"
+  },
+  "VMOVDQA": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movdqa:vmovdqa32:vmovdqa64"
+  },
+  "VMOVSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm"
+      ],
+      [
+        "xmm",
+        "m64"
+      ],
+      [
+        "m64",
+        "xmm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movsd"
+  },
+  "VMOVUPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "m128",
+        "xmm"
+      ],
+      [
+        "ymm",
+        "ymm/m256"
+      ],
+      [
+        "m256",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/movups"
+  },
+  "VPCMPEQQ": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pcmpeqq"
+  },
+  "VPMOVMSKB": {
+    "args": [
+      [
+        "r32",
+        "xmm"
+      ],
+      [
+        "r32",
+        "ymm"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/pmovmskb"
+  },
+  "VINSERTI128": {
+    "args": [
+      [
+        "ymm",
+        "ymm",
+        "xmm/m128",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "url": "https://www.felixcloutier.com/x86/vinserti128"
+  },
+  "VPCMPESTRM": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "implicit_reads": [
+      "rax",
+      "rdx"
+    ],
+    "implicit_writes": [
+      "xmm0",
+      "flag"
+    ],
+    "url": "https://www.felixcloutier.com/x86/pcmpestrm"
+  },
+  "VPCMPESTRI": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "implicit_reads": [
+      "rax",
+      "rdx"
+    ],
+    "implicit_writes": [
+      "rcx",
+      "flag"
+    ],
+    "url": "https://www.felixcloutier.com/x86/pcmpestri"
+  },
+  "VPCMPISTRM": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "implicit_writes": [
+      "xmm0",
+      "flag"
+    ],
+    "url": "https://www.felixcloutier.com/x86/pcmpistrm"
+  },
+  "VPCMPISTRI": {
+    "args": [
+      [
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "implicit_writes": [
+      "rcx",
+      "flag"
+    ],
+    "url": "https://www.felixcloutier.com/x86/pcmpistri"
+  },
+  "VZEROUPPER": {
+    "args": [
+      []
+    ],
+    "avx": true,
+    "implicit_reads": [
+      "ymm1"
+    ],
+    "implicit_writes": [
+      "ymm8",
+      "ymm15"
+    ],
+    "url": "https://www.felixcloutier.com/x86/vzeroupper"
+  },
+  "VZEROALL": {
+    "args": [
+      []
+    ],
+    "avx": true,
+    "implicit_reads": [
+      "ymm1"
+    ],
+    "implicit_writes": [
+      "ymm8",
+      "ymm15"
+    ],
+    "url": "https://www.felixcloutier.com/x86/vzeroall"
+  },
+  "VCMPPS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cmpps"
+  },
+  "VCMPPD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m128",
+        "imm8"
+      ],
+      [
+        "ymm",
+        "ymm",
+        "ymm/m256",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cmppd"
+  },
+  "VCMPSS": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m32",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cmpss"
+  },
+  "VCMPSD": {
+    "args": [
+      [
+        "xmm",
+        "xmm",
+        "xmm/m64",
+        "imm8"
+      ]
+    ],
+    "avx": true,
+    "mxcsr": true,
+    "url": "https://www.felixcloutier.com/x86/cmpsd"
   }
 }

@@ -98,7 +98,7 @@ def test_mxcsr_is_declared_explicitly_rather_than_inferred() -> None:
     assert not DB.instructions["XORPS"].mxcsr
     for name, spec in sorted(DB.instructions.items()):
         # LDMXCSR and STMXCSR carry the register itself through memory.
-        if spec.mxcsr and name not in {"LDMXCSR", "STMXCSR"}:
+        if spec.mxcsr and name not in {"LDMXCSR", "STMXCSR", "VLDMXCSR", "VSTMXCSR"}:
             assert any(
                 "xmm" in token for form in spec.args for token in form
             ), f"{name} sweeps MXCSR but has no XMM operand"
