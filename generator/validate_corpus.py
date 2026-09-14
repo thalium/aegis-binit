@@ -75,6 +75,7 @@ def _concrete_cases_by_instruction(
                 control_flow=spec.control_flow,
                 value_pool=spec.value_pool,
                 mxcsr=spec.mxcsr,
+                avx=spec.avx,
             ):
                 text = _format_instruction(spec.name, list(case.operands))
                 by_instruction[text].append(case)
