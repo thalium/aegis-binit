@@ -775,6 +775,27 @@ class ConcreteInstructionCase:
     fixed_state: dict[str, int | str]
 
 
+def _evex_to_vex(encoding: bytes, asm: str) -> bytes:
+    """Rewrites an EVEX-encoded instruction as its VEX3 twin.
+
+    Keystone prefers the AVX-512 encoding for a few VEX forms whose operands
+    it cannot tell apart (VCVTS{S,D}2SI from memory, VEXTRACTPS to a
+    register), which #UD on a host without AVX-512. The fields line up
+    byte for byte once the EVEX-only ones are checked to be idle; the only
+    incompatibility, disp8*N compression, cannot occur because the AVX
+    memory operands carry a zero or a 32-bit displacement.
+    """
+    if len(encoding) < 4 or encoding[0] != 0x62:
+        return encoding
+    p0, p1, p2 = encoding[1], encoding[2], encoding[3]
+    if p0 & 0x10 == 0 or p2 & 0x08 == 0 or p2 & 0x97 != 0 or p1 & 0x04 == 0:
+        raise ValueError(f"EVEX encoding of {asm} has no VEX equivalent")
+    mm = p0 & 0x03
+    vex_l = 0x04 if p2 & 0x20 else 0
+    rxb = p0 & 0xE0
+    return bytes([0xC4, rxb | mm, (p1 & 0xF8) | vex_l | (p1 & 0x03), *encoding[4:]])
+
+
 def _assemble_opcode_hex(assembler: Any, mnemonic: str, operands: list[str]) -> str:
     if not operands and mnemonic.upper() in STRING_OPCODES:
         return STRING_OPCODES[mnemonic.upper()]
@@ -783,7 +804,7 @@ def _assemble_opcode_hex(assembler: Any, mnemonic: str, operands: list[str]) -> 
     if encoding is None:
         raise ValueError(f"failed to assemble: {asm}")
     encoding, _ = assembler.asm(asm, addr=FIRE_START_ADDRESS - len(encoding))
-    return bytes(encoding).hex()
+    return _evex_to_vex(bytes(encoding), asm).hex()
 
 
 def _format_instruction(mnemonic: str, operands: list[str] | tuple[str, ...]) -> str:
