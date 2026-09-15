@@ -22,6 +22,7 @@ if __package__:
     from .make_test_cases import (
         FLAG_VALUES,
         MANY_OPERAND_VALUES,
+        MMX_VALUES,
         REG_VALUES,
         TEST_MEMORY_ADDRESS,
         _canonical_implicit_state_field,
@@ -32,6 +33,7 @@ else:
     from make_test_cases import (
         FLAG_VALUES,
         MANY_OPERAND_VALUES,
+        MMX_VALUES,
         REG_VALUES,
         TEST_MEMORY_ADDRESS,
         _canonical_implicit_state_field,
@@ -118,6 +120,7 @@ def _mmx_spec(mnemonic: str) -> InstructionSpec:
         implicit_writes=[],
         stack_read=False,
         stack_write=False,
+        value_pool="mmx",
         undefined_flags=[],
         control_flow=False,
         source_key=mnemonic,
@@ -133,6 +136,7 @@ def _x87_spec(mnemonic: str) -> InstructionSpec:
         implicit_writes=[],
         stack_read=False,
         stack_write=False,
+        value_pool="x87",
         undefined_flags=[],
         control_flow=False,
         source_key=mnemonic,
@@ -362,7 +366,14 @@ def _initial_states(instruction: str, spec: InstructionSpec) -> tuple[list[dict[
     varying = [field for field in fields if field not in fixed]
     reads_flags = any(_canonical_implicit_state_field(name) == "flag" for name in spec.implicit_reads)
     effective_count = len(varying) + int(reads_flags) + int(bool(fixed))
-    values = _state_values_for_effective_operand_count(effective_count)
+    # Packed operations are only interesting where their lanes straddle their
+    # own limits, so MMX draws lane-boundary patterns rather than the
+    # arity-derived general-purpose magnitudes.
+    values = (
+        MMX_VALUES
+        if spec.value_pool == "mmx"
+        else _state_values_for_effective_operand_count(effective_count)
+    )
     state_fields: list[tuple[str, tuple[int, ...]]] = [(field, values) for field in varying]
     if reads_flags:
         state_fields.append(("flag", tuple(FLAG_VALUES)))

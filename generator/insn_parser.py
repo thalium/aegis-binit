@@ -6,7 +6,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-INSTRUCTION_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(\$\([A-Z][A-Z0-9]*\))?$")
+# A key names the mnemonic. An optional `/QUALIFIER` suffix keeps two specs
+# of one mnemonic apart - the string MOVSD expanded from MOVS$(SZ) and the
+# scalar SSE2 MOVSD - and is stripped from the instruction name.
+INSTRUCTION_KEY_RE = re.compile(
+    r"^[A-Z][A-Z0-9]*(\$\([A-Z][A-Z0-9]*\))?(/[A-Z][A-Z0-9]*)?$"
+)
 PLACEHOLDER_TOKEN_RE = re.compile(r"\$\(([A-Z][A-Z0-9]*)\)")
 VALID_FLAGS = {"OF", "SF", "ZF", "AF", "CF", "PF"}
 
@@ -24,9 +29,17 @@ class InstructionSpec:
     implicit_writes: list[str]
     stack_read: bool
     stack_write: bool
+    value_pool: str
     undefined_flags: list[str]
     control_flow: bool
     source_key: str
+    # Optional: floating-point SSE forms whose result depends on the rounding
+    # and denormal controls. Defaulted so callers that build a spec by hand
+    # need not know about it.
+    mxcsr: bool = False
+    # Optional: VEX-encoded forms. Their vector operands are backed by the
+    # 256-bit `ymmN` state fields and the register destination is seeded.
+    avx: bool = False
 
 
 @dataclass(frozen=True)
@@ -137,6 +150,21 @@ def _validate_state_fields(fields: Any, path: str) -> list[str]:
     return parsed
 
 
+VALID_VALUE_POOLS = {"default", "mmx", "x87"}
+
+
+def _validate_value_pool(value: Any, path: str) -> str:
+    if value is None:
+        return "default"
+    _expect_type(value, str, path)
+    if value not in VALID_VALUE_POOLS:
+        raise ParseError(
+            f"{path}: unknown value pool '{value}'; "
+            f"expected one of {sorted(VALID_VALUE_POOLS)}"
+        )
+    return value
+
+
 def _validate_optional_bool(value: Any, path: str) -> bool:
     if value is None:
         return False
@@ -154,6 +182,9 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         "implicit_writes",
         "stack_read",
         "stack_write",
+        "value_pool",
+        "mxcsr",
+        "avx",
         "undefined_flags",
         "control_flow",
     }
@@ -189,6 +220,9 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
     control_flow = _validate_optional_bool(
         spec.get("control_flow"), f"{path}.control_flow"
     )
+    value_pool = _validate_value_pool(spec.get("value_pool"), f"{path}.value_pool")
+    mxcsr = _validate_optional_bool(spec.get("mxcsr"), f"{path}.mxcsr")
+    avx = _validate_optional_bool(spec.get("avx"), f"{path}.avx")
 
     return InstructionSpec(
         name=name,
@@ -198,10 +232,18 @@ def _parse_instruction_spec(name: str, spec: Any, path: str) -> InstructionSpec:
         implicit_writes=implicit_writes,
         stack_read=stack_read,
         stack_write=stack_write,
+        value_pool=value_pool,
+        mxcsr=mxcsr,
+        avx=avx,
         undefined_flags=undefined_flags,
         control_flow=control_flow,
         source_key=name,
     )
+
+
+def instruction_name(key: str) -> str:
+    """The mnemonic a spec key names, without its `/QUALIFIER` suffix."""
+    return key.split("/", 1)[0]
 
 
 def parse_instruction_json(
@@ -231,7 +273,7 @@ def parse_instruction_json(
         if not INSTRUCTION_KEY_RE.fullmatch(key):
             raise ParseError(f"$.{key}: invalid key format")
 
-        base_spec = _parse_instruction_spec(key, value, f"$.{key}")
+        base_spec = _parse_instruction_spec(instruction_name(key), value, f"$.{key}")
 
         placeholder_match = PLACEHOLDER_TOKEN_RE.search(key)
         if not placeholder_match or not expand_templates:
@@ -255,13 +297,16 @@ def parse_instruction_json(
                     f"$.{key}: expanded instruction '{expanded_name}' collides with another instruction"
                 )
             instructions[expanded_name] = InstructionSpec(
-                name=expanded_name,
+                name=instruction_name(expanded_name),
                 args=base_spec.args,
                 url=base_spec.url,
                 implicit_reads=base_spec.implicit_reads,
                 implicit_writes=base_spec.implicit_writes,
                 stack_read=base_spec.stack_read,
                 stack_write=base_spec.stack_write,
+                value_pool=base_spec.value_pool,
+                mxcsr=base_spec.mxcsr,
+                avx=base_spec.avx,
                 undefined_flags=base_spec.undefined_flags,
                 control_flow=base_spec.control_flow,
                 source_key=key,

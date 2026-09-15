@@ -10,3 +10,4 @@ obj/
 _build/
 _opam/
 *.tar.gz
+db/backups/

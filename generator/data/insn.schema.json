@@ -22,7 +22,7 @@
     "^\\$\\([A-Z][A-Z0-9]*\\)$": {
       "$ref": "#/$defs/placeholderValues"
     },
-    "^[A-Z][A-Z0-9]*(\\$\\([A-Z][A-Z0-9]*\\))?$": {
+    "^[A-Z][A-Z0-9]*(\\$\\([A-Z][A-Z0-9]*\\))?(/[A-Z][A-Z0-9]*)?$": {
       "$ref": "#/$defs/instructionSpec"
     }
   },
@@ -90,6 +90,22 @@
 
         "control_flow": {
           "description": "Whether this instruction changes control flow. Target operands use the generator's executable target address domain.",
+          "type": "boolean"
+        },
+
+        "value_pool": {
+          "description": "Curated operand value pool for this instruction. Omitted, operand values are drawn from the general-purpose register pool sized by operand arity. 'mmx' selects packed lane-boundary patterns; 'x87' selects raw 80-bit encodings covering zeroes, denormals, infinities and NaNs.",
+          "type": "string",
+          "enum": ["default", "mmx", "x87"]
+        },
+
+        "mxcsr": {
+          "description": "Whether this is a floating-point SSE form whose result depends on MXCSR. When true the generator sweeps the rounding modes and the FTZ/DAZ controls; integer SSE forms omit the key and leave MXCSR at its default.",
+          "type": "boolean"
+        },
+
+        "avx": {
+          "description": "Whether this is a VEX-encoded form. Its xmm and ymm operands are backed by the 256-bit ymmN state fields, so the zeroing of the upper half is observable, and the write-only register destination is seeded with one value instead of swept.",
           "type": "boolean"
         },
 

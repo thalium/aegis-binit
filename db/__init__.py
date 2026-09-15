@@ -131,6 +131,30 @@ def insert_test_case(
     return row[0]
 
 
+def existing_test_case_instructions(conn: psycopg.Connection) -> set[str]:
+    """The instruction text of every test case already in the corpus."""
+    rows = conn.execute("SELECT instruction FROM test_cases").fetchall()
+    return {row[0] for row in rows}
+
+
+def append_test_case_states(
+    conn: psycopg.Connection,
+    instruction: str,
+    initial_states: list[dict[str, Any]],
+) -> None:
+    """Adds more initial states to an existing test case.
+
+    `test_cases.instruction` is unique, but one instruction can be generated
+    from several concrete cases - an x87 form emits one per TOP rotation and
+    tag class - and they all describe the same instruction.
+    """
+    conn.execute(
+        "UPDATE test_cases SET initial_states = initial_states || %s::jsonb "
+        "WHERE instruction = %s",
+        (json.dumps(initial_states), instruction),
+    )
+
+
 # ── Data types ──────────────────────────────────────────────────────
 
 
